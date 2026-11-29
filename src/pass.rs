@@ -3920,6 +3920,10 @@ pub fn promote_readonly_slots(ip: &mut IrProgram) -> usize {
                 cands.push(slot);
                 ty_map.insert(slot, ty);
             }
+            // cands 源自 HashSet(slots)；下方对每个 slot 做 insert(0) 插到 entry 首部，
+            // 不排序则插入顺序随 HashSet 迭代序漂移，令同一命令两次编译的 Load
+            // 顺序互换（破坏可复现构建与「默认=-O2 逐字节一致」断言）。按 vreg 定序。
+            cands.sort();
             (cands, ty_map)
         };
         if candidates.is_empty() { continue; }

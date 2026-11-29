@@ -63,6 +63,13 @@ v1.22 发布后累积的 M16~M34 共 28 项改动首次随版本发布。全部�
   dst 跨块使用即拒绝提升该槽（与 M28 EarlyCSE 跨块悬空修复同类）。该缺陷自 M21
   引入起即在 O2/O3 asm 路径潜伏，v1.22 发布包未含 M21 故不受影响。修复后全量回归
   1136 项全绿、GUI 信号槽 0 项 bad、28/28 checksum 与 112/112 校验和一致。</li>
+<li><strong>M21 mem2reg 输出确定性修复（tag CI 发布阻塞）</strong>：<code>promote_readonly_slots</code> 的候选
+  槽集来自 <code>HashSet</code>，逐槽 <code>insert(0)</code> 到 entry 首部的顺序随哈希迭代序漂移，令同一
+  命令两次编译的 Load 顺序互换、产出 r12/r13 分配的两种 <code>.s</code>。tag CI 的「默认构建
+  与 -O2 逐字节一致」断言因此偶发失败（本地首轮同款失败），发布 job 被跳过。修复：
+  候选 <code>cands.sort()</code> 按 vreg 定序。12 次连续编译产出同一 hash、默认与 -O2 逐字节
+  一致、112/112 checksum 与 GUI 全绿。该非确定性在 v1.22 基线即对同一命令偶发两种
+  输出（既有可复现性缺陷），本版一并收口。</li>
 </ul>
 <h3 id="性能增量v122-发布后累积m16m30">性能增量（v1.22 发布后累积，M16~M30）</h3>
 <ul>
@@ -196,10 +203,9 @@ gcc 13.3 <code>-O2</code> / Go 1.21.4 / CPython 3.11 / <strong>dialc 1.23.0 <cod
   是主要贡献；复测三轮 0.7745× / 0.7784× / 0.7793× 处于同一噪声带。</li>
 <li><strong>已知短板</strong>：b17 矩阵乘、b12 互递归仍落后 C（asm 后端未做完整自动向量化 /
   前端闭式折叠）；这是经多轮证伪确认的结构性天花板，不影响功能交付。</li>
-<li><strong>既有测试脆弱性（非本版引入）</strong>：「默认构建与 -O2 汇编逐字节一致」断言受
-  callee-saved 寄存器选择的既有非确定性影响（v1.22 基线即对同一命令偶发产生
-  r12/r13 互换），两种分配运行结果一致、checksum 正确，仅影响逐字节断言的稳定性；
-  未在本版扩大变更集修复。</li>
+<li><strong>可复现构建修复</strong>：「默认构建与 -O2 汇编逐字节一致」断言此前受 M21 候选槽
+  <code>HashSet</code> 顺序影响偶发失败（v1.22 基线亦存在），本版以 <code>cands.sort()</code> 收口，
+  12 次连续编译产出同一 hash（详见上方 Fixed 条）。</li>
 </ul><p class="note">← 更早：<a href="v1.22.html">v1.22</a> · <a href="../changelog.html">版本索引</a></p></main></div>
 
 <footer class="site-footer">
