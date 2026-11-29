@@ -5298,3 +5298,52 @@ M31 Phase 1（全局 phys first-fit + 跨块继承）已证伪：保守长区间
 - 本轮未采纳，工作区干净、二进制重建回 M30 状态（几何平均 0.7849，checksum
   28/28）。完整 Greedy RA 的剩余唯一路径 = 精确的循环不变量栈槽 SSA 提升，
   已作为明确边界留给后续专项立项。
+
+---
+
+## M33（立项探索，未采纳）：跨块 loop-invariant 固定 pin — 与线性扫描争抢 callee-saved，净亏
+
+### 背景：修正 M32 的诊断偏差，首次精确定位 b17 栈 reload 的机制
+
+M32 断言 b17 跨块值是「循环内多次 Store 的 alloca 栈槽、未 SSA 化」。本轮用
+`DIALC_DUMP_ASM_IR_POST` dump b17 优化后 IR，**推翻该断言**：
+
+- j 内层循环体（block 14）`params: []`，无 phi；块内只有 1 条 `Load`（pos 槽）。
+- 跨块值 **Reg46（C 句柄）/ Reg52（B 句柄）** 是普通 SSA vreg，`def` 在 block 4，
+  在 block 14 被 use（46 两次、52 一次）——**早已 SSA 化**。
+- 反汇编（objdump）j 循环体 `[1004550,1004604)` 的 6 次栈 reload
+  （`0x188(i*64)/0x1a0(C)/0x1e0(aik)/0x1d0(B)/0x1c8(aik')/0x2c8(j)`）**不是
+  Load 指令**，而是 **M9 gra_linear 的段切换产物**：块内 live range 从 ii=0 起，
+  段首 `sync_dyn` 从栈把这些跨块 vreg reload 到 phys。
+
+### 决定性旁证：legacy 全函数全局驻留反而更慢
+
+`DIALC_GRA_LEGACY=1`（退回 M7-e3v 全函数全局驻留，callee-saved 跨 call 安全、
+块间零回写）对比 gra_linear：b17 +6.7%、b15 +17.8%、b21 +5.7%。
+证明 6 个 callee-saved 装不下 b17 的 13 个短命临时值 + 跨块值——**线性扫描整体
+更优，问题不在扫描本身，而在跨块值被拆段 reload**。
+
+### 原型：混合方案（固定 pin 跨块值 + 线性扫描短命值）
+
+实现 `DIALC_PIN_INV=1` 开关：单一 def、非 phi、非 alloca、def 块 < 所有 use 块
+的跨块 vreg 固定绑到预留 callee-saved，`phys()` 全程返回该 phys（不受块边界
+resident 清空影响），预留寄存器从线性扫描池排除。多轮调参：
+
+1. use≥2、PIN_MAX=4、取 rbp：选中 b17 vreg46 单个值 → checksum 28/28 一致，
+   但 b17 +7.5%、b21 +16.9%（占用 rbp 挤掉线性扫描短命值，得不偿失）。
+2. use≥1、PIN_MAX=2、取 rbx/r12：选中 b17 vreg32/vreg46 → checksum 28/28，
+   b17 仍 +11.8%、b21 +15.8%；b01/b23/b15 略快（布局浮动），净亏。
+
+### 结论：结构性天花板再次确认
+
+**固定 pin 与块内线性扫描争抢同一 callee-saved 池**：pin 一个跨块值省下的 1~2
+次段首 reload，抵不过少一个物理寄存器给 13 个短命值带来的 spill，再叠加 b21
+等函数对寄存器分配的布局敏感性（±15% 假象），稳定净亏。至此 **M31（全局
+first-fit）、M32（SSA pin，候选错）、M33（精确 pin，争抢池）三条增量路全部
+证伪**。
+
+真正解法仍是 LLVM 级工程：需让线性扫描的 live interval **跨块连续**（而非每块
+从 ii=0 重算），使跨块 loop-invariant 值在其 def 块装入 phys 后全程不 reload，
+同时短命值按区间复用同一 phys——即完整的全局 Greedy RA + emit 状态机重构
+（M31 已划定边界）。这不是加几个 pin 寄存器能绕过的。本轮未采纳，工作区干净、
+二进制回 M30 状态（checksum 28/28 抽验全对）。
