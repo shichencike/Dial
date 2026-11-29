@@ -1,8 +1,18 @@
 {
   "source": "CHANGELOG.md",
   "index": "../changelog.html",
-  "count": 35,
+  "count": 36,
   "versions": [
+    {
+      "id": "v1.23",
+      "label": "v1.23",
+      "date": "2026-11-29",
+      "note": "2026-11-29",
+      "topic": "asm 性能优化（LLVM pass 借鉴：副作用属性/EarlyCSE/SimplifyCFG/ADCE/mem2reg + 循环归纳变量与标量槽 SSA 提升）+ 字符串算法内联（b21 index_of / b22 length·get）+ 完整全局 Greedy RA（M34，跨块 live interval + emit 状态机）+ M21 mem2reg 跨块悬空引用修复",
+      "file": "v1.23.html",
+      "newer": null,
+      "older": "v1.22"
+    },
     {
       "id": "v1.22",
       "label": "v1.22",
@@ -10,7 +20,7 @@
       "note": "2026-11-25",
       "topic": "对齐 C 工具链优化（通用函数内联 / 通用 LICM / 保守 SCCP / 死函数消除 / 保守循环展开）+ 字符串拼接常量折叠（字面量 concat + 累加循环整函数折叠）+ asm 后端动态库 --shared（PIC 运行时 + constructor 自动初始化）",
       "file": "v1.22.html",
-      "newer": null,
+      "newer": "v1.23",
       "older": "v1.21"
     },
     {
@@ -28,7 +38,7 @@
       "label": "v1.20",
       "date": "2026-11-21",
       "note": "2026-11-21",
-      "topic": "只有 int/float/bool/string/ptr 五类，FFI 精确宽度标量 int32(栈槽低 4 字节)、byte(低 1 字节…",
+      "topic": "LLVM 可选化 + 默认后端切 asm：LLVM 降为可选 oracle（--features llvm）、发布包零 libLLVM、默认后端改为自研 asm,发布标签 v1.2",
       "file": "v1.20.html",
       "newer": "v1.21",
       "older": "v1.10"

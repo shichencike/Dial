@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>更新日志 v1.23 · Dial 语言</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="logo">◆</span> Dial</a>
+    <nav class="topnav">
+      <a href="../index.html">首页</a>
+      <a href="../spec.html">语言规范</a>
+      <a href="../changelog.html" class="active">更新日志</a>
+      <a href="../rationale.html">理由与证据</a>
+      <a href="../packages.html">包</a>
+      <a href="../cve.html">安全公告</a>
+      <a href="../bench.html">性能基准</a>
+      <a class="ext" href="https://github.com/shichencike/Dial" target="_blank" rel="noopener">GitHub</a>
+      <a class="ext" href="https://www.llvm.org/" target="_blank" rel="noopener">LLVM</a>
+    </nav>
+  </div>
+</header>
+
+<div class="layout"><aside class="sidebar"></aside><main class="content"><p class="note"><a href="../changelog.html">← 版本索引</a> · <a href="overview.html">版本规则</a></p><div class="toc">
+<ul>
+<li><a href="#v123--2026-11-29">[v1.23] — 2026-11-29</a><ul>
+<li><a href="#新增m31m34完整全局-greedy-ra--emit-状态机重构">新增（M31~M34：完整全局 Greedy RA + emit 状态机重构）</a></li>
+<li><a href="#fixed发版门禁发现的既有-correctness-回归">Fixed（发版门禁发现的既有 correctness 回归）</a></li>
+<li><a href="#性能增量v122-发布后累积m16m30">性能增量（v1.22 发布后累积，M16~M30）</a></li>
+<li><a href="#性能基准v123-发布前同机实测刷新">性能基准（v1.23 发布前同机实测刷新）</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<h2 id="v123--2026-11-29">[v1.23] — 2026-11-29</h2>
+<blockquote>
+<p>本版是「asm 后端性能优化 + LLVM 成熟 pass 借鉴 + 全局 Greedy RA」的交付版本：
+v1.22 发布后累积的 M16~M34 共 28 项改动首次随版本发布。全部保持 O0~O3 双后端
+校验和一致、默认零 libLLVM；Dial/C 几何平均由基线 0.7860× 收口到 <strong>0.7793×</strong>。</p>
+</blockquote>
+<h3 id="新增m31m34完整全局-greedy-ra--emit-状态机重构">新增（M31~M34：完整全局 Greedy RA + emit 状态机重构）</h3>
+<ul>
+<li><strong>M34 全局 Greedy RA（已采纳，净赢）</strong>：把 M9 的块内线性扫描升级为跨块连续的
+  全局 live interval + callee-saved 复用。四道正确性锚点（单一支配 def / 非 phi /
+  排除循环体 def / 循环头强制 reload + 段切换无条件回写 dirty）由 M33 的 10 项
+  SIGSEGV 逐轮二分定位得出；<code>DIALC_GRA_GLOBAL_LEGACY=1</code> 可整体回退。规模守卫
+  <code>inst_count&lt;=150</code> 跳过巨型内联函数，规避 b21 的 uop-cache 布局假象。
+  checksum 28/28、27 项 golden 差分逐字节一致；几何平均 0.7860×→0.7706×，
+  b08 -10% / b17 -4% / b16·b18·b13 -3~4%。M31（全局 first-fit）/M32（SSA pin，
+  候选错）/M33（精确 pin，争抢 callee-saved）三条增量路均已证伪留痕，M34 是首个
+  稳定净赢。证据链见 <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M31~M34 条。</li>
+</ul>
+<h3 id="fixed发版门禁发现的既有-correctness-回归">Fixed（发版门禁发现的既有 correctness 回归）</h3>
+<ul>
+<li><strong>M21 mem2reg 跨块悬空引用修复</strong>：<code>promote_readonly_slots</code> 删除 <code>Load(slot)</code> 后
+  只做块内 dst 替换（<code>subst_inst</code> 仅扫本块），若该 dst 经块参数 / term args 跨块
+  使用则留下悬空引用，读到未初始化栈。本次全量回归暴露 GUI 信号槽层 28 项运行时
+  状态错乱（<code>signal_*_sig=bad</code>）。新增 <code>slot_loads_local_only</code> 护栏：任一 Load 的
+  dst 跨块使用即拒绝提升该槽（与 M28 EarlyCSE 跨块悬空修复同类）。该缺陷自 M21
+  引入起即在 O2/O3 asm 路径潜伏，v1.22 发布包未含 M21 故不受影响。修复后全量回归
+  1136 项全绿、GUI 信号槽 0 项 bad、28/28 checksum 与 112/112 校验和一致。</li>
+</ul>
+<h3 id="性能增量v122-发布后累积m16m30">性能增量（v1.22 发布后累积，M16~M30）</h3>
+<ul>
+<li><strong>基准配置修正 + M16 popcount SWAR</strong>：<code>bench_harness</code> 的 Dial 档位显式 <code>-O3</code>
+  （原先 <code>--fast</code> 只切安全级别、实际仍 O2，导致 O3 pass 全程未生效）；新增 popcount
+  循环 SWAR 位并行折叠（负数路径保留原循环）。b12 互递归 3.71×→0.53×，
+  b23 popcount 3.33×→0.92×；28 项 O0~O3 校验和逐项一致。</li>
+<li><strong>M9-gra-linear 线性扫描寄存器分配（治根 b17）</strong>：asm 后端含-call 函数的 GRA
+  从静态 top-N 绑定改为基于 live interval 的线性扫描——块内 live range 不重叠的
+  临时值复用同一 callee-saved 寄存器，配合动态驻留段 + 基于当前 resident 的实时写回，
+  从架构层解决 b17 内层 15+ 个等权短命临时值竞争 6 个名额的问题。b17 0.821×
+  （较基线快 18%），11 项代表任务几何平均 0.866×（快 13.4%）；b14（cache-bound
+  随机访存）1.164× 小幅退化，为已知权衡。28 项校验和全绿、A 组 65/65 正向 golden
+  零回归；<code>DIALC_GRA_LEGACY=1</code> 可回滚。护栏：非 x86-64 / -g / O0-O1 / 内联汇编 /
+  longjmp(EnvInit) 函数均不启用。证据链见
+  <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M9-gra-linear 条。</li>
+<li><strong>M19 借鉴 LLVM pass：函数副作用属性 + EarlyCSE（内存版本化 Load CSE）</strong>：用户指出
+  自研 pass 过弱、要求引入 LLVM 的成熟算法（零 LLVM 库依赖，仅借鉴思想）。首批落地两块
+  基础设施：① <strong><code>MemEffect</code> 副作用属性表</strong>（LLVM <code>readnone</code>/<code>readonly</code>/<code>argmemonly</code> 的
+  保守子集）——给 runtime 调用标注读写语义，未标函数一律 <code>Unknown</code>；② <strong><code>early_cse</code></strong>
+  （LLVM EarlyCSE 的块内内存版本化子集）——维护「槽 vreg → 可用值」表，消除重复栈槽
+  Load（旧 <code>cse()</code> 只碰纯算术、完全不碰 Load，是 b17 块14 重复 <code>Load ptr:41/ptr:38</code> 的
+  根因）；③ <strong>LICM modified 集合按属性精确化</strong>——<code>readonly/readnone</code> 调用不再把实参误判
+  为「被修改」，不再无谓阻挡句柄 Load 外提。正确性：Store 一律清空 avail（实测 Store 值
+  传播在循环回边场景破坏 b23 校验和，故采用更安全变体），不动点 4 轮收敛。护栏：inline
+  后 / LICM 前挂接，O2+ / x86-64 / 非 -g/PGO/instrument（同 inline）。验证：28/28 校验、
+  A 组 23/23 + O3 组编译运行、callback_state_demo 逐字节一致、O2 校验和正确；
+  b17 1.287→1.221ms（快 5.1%）、b15 快 3.6%。零新依赖、LLVM 路径/AArch64 零改动、
+  版本 1.22.0、不打 tag。证据链见 <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a>
+  M19 条。</li>
+<li><strong>M20 借鉴 LLVM pass：SimplifyCFG + ADCE</strong>：CFG 简化（跳转链折叠：<code>Jump→B</code> 且 B 无块参数、
+  唯一前驱、非入口 → 并入前驱）与激进死代码消除（从 entry 可达性分析删不可达块，保留
+  id 空洞；顺带清掉 unroll/specialize 遗留的 <code>Unreachable</code> 死块）。涉块参数一律跳过、
+  一轮一处、8 轮不动点；O2+ / x86-64 / 非 -g/PGO/instrument，所有 pass 之后挂接。
+  实测折叠 30 链、删 25 块；28/28 校验、A 组 23/23、callback 逐字节一致、O2 正确；
+  性能基本持平（清理型 pass，为后续 GVN/mem2reg 铺路）。零 LLVM 库依赖、LLVM 路径/
+  AArch64 零改动、版本 1.22.0、不打 tag。证据链见
+  <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M20 条。</li>
+<li><strong>M21 借鉴 LLVM mem2reg（安全子集：只读标量栈槽提升）</strong>：C 对照实验先量化上限
+  （纯累加循环寄存器 vs volatile 栈槽差 2.33×）；完整 mem2reg 需支配树 + phi 重建循环
+  归纳变量，叠加 codegen 对栈槽的深层假设（M18 句柄槽段错误教训），按「正确性优先 +
+  先量化 ROI」暂不硬啃，只落地绝对安全子集：<code>promote_readonly_slots</code> 把 IR 内只读、
+  非句柄、地址不逃逸的标量槽之 Load 提升为入口单次 Load 的 SSA 值（无 phi）。
+  实测提升 17 次 Load；28/28 校验、A 组 23/23、callback 逐字节一致、O2 正确；
+  专门构造非编译期常量实参的 fib/addmul 测试 O3 与 O0 在 4 组输入下逐组一致。
+  bench 基本持平（递归函数已被常量折叠覆盖），价值在用户真实程序。护栏：inline 后 /
+  EarlyCSE 前、O2+ / x86-64 / 非 -g/PGO/instrument。零 LLVM 库依赖、LLVM 路径/
+  AArch64 零改动、版本 1.22.0、不打 tag。证据链见
+  <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M21 条。</li>
+<li><strong>perf(pass) — M22 循环归纳变量 SSA 提升（LIVP，LLVM mem2reg 循环特化）</strong>：
+  把教科书式循环归纳变量槽提升为 header 块参数 phi，消除热循环每轮的
+  <code>Load/Store(ptr=slot)</code>（M9 块内 GRA 排除 alloca 槽、救不了跨块归纳变量——反汇编
+  实证 b17 87/396 条是栈访问）。严格安全判据：I64 标量、地址不逃逸、header cond
+  来自 <code>ICmp(Load(slot))</code>、恰 2 前驱（preheader 初始化 + latch 更新链）、Load dst
+  不得跨块使用。修两轮真实 bug：b26 跨块使用悬空、kvmap header Load 跨块致段错误、
+  while latch 多 Load 漏替换。实测提升 47 个循环；b17 栈访问 -8%、快 7.8%，
+  b23 -3.5%、b15 -5.2%、b16 -4.4%，b26（跳过）持平。28/28 校验、A 组 65/65、
+  callback 逐字节、B 组 213/213、tests 8/8、7 形态循环 O0=O3；O2/ReleaseSafe
+  零变化、AArch64 零改动。护栏 O3+ReleaseFast+x86-64，回退 <code>DIALC_NO_LOOP_IV=1</code>。
+  证据链见 <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M22 条。</li>
+<li><strong>perf(pass) — M23-e3r 跨无关栈 store 的冗余 reload 消除</strong>：<code>elide_redundant_reloads</code>
+  原只消<strong>紧邻</strong>的 <code>movq %r,off(%rsp)</code> + <code>movq off(%rsp),%r</code>；反汇编发现 b17 内层
+  这对指令被一条写<strong>别的槽</strong>的 <code>movq %r2,other(%rsp)</code> 隔开，因而漏消。扩展为：中间
+  只允许「写别的槽且源寄存器≠待转发值」的纯栈 store（最多跨 4 条），任何算术 /
+  call / label / 改写该寄存器或该槽的指令一律不跨，零误判。全 bench 消 8 条 mov、
+  .text -112B，b17 +0.35%（其余在噪声内），28/28 校验 + 逐字节一致 + ReleaseSafe
+  28/28；<code>DIALC_NO_RELOAD_GAP=1</code> 可回退。证据链见
+  <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M23/M24 条。</li>
+<li><strong>perf(codegen) — M25 内联 <code>dial_string_index_of</code>，消除 b21 的 PLT 跨 TU 调用</strong>：
+  "换条路"后转向字符串算法内联。此前 b21 每轮 <code>S.index_of(sub)</code> 都 <code>call dial_string_index_of@PLT</code>
+  （跨 TU + 逐位置 memcmp），C 对照组 <code>find_sub</code> 是内联逐字节扫描，差 3.13×。在 <code>inst_call</code>
+  仿照 array_get/set 加内联分支：逐字节 <code>movzbl+cmpb</code>（恰好 sublen 字节，二进制安全，内嵌 NUL
+  正确），完整复现 runtime 边界语义（<code>!s||!sub→-1</code>、<code>sublen==0→0</code>、<code>sublen&gt;slen→-1</code>、未找到 <code>-1</code>）。
+  反汇编证明调用点消失（off 版 1 处 <code>call</code>、on 版 0 处）；精确校准 3 轮交叉验证 <strong>b21 2.81×</strong>
+  （1138µs→405µs），其余基准在噪声内。门禁：28/28 校验 + 28/28 逐字节 + 9 种边界语义
+  （中间命中/未找到/超长/首尾/空串/自匹配/内嵌 NUL）+ O0=O3 逐字节 + A 组 65/65 +
+  ReleaseSafe（守卫跳过内联、保留 call）28/28 + C 组契约零 libLLVM。护栏 O3+SysV+ReleaseFast+
+  非 float，<code>DIALC_NO_STRING_INDEX_INLINE=1</code> 回退。证据链见
+  <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M25 条。</li>
+<li><strong>perf(codegen) — M26 内联 <code>dial_string_length</code> / <code>dial_string_get</code></strong>：b22 每轮
+  <code>base.substring(...)</code> 后 <code>t.length()</code> + 10× <code>t.get(c)</code> 共 11 次 PLT 调用，C 对照是裸
+  <code>base[c]</code>。ReleaseFast 下两函数语义退化为纯访存：<code>length = s[0]</code>（一条 load）、
+  <code>get = (unsigned char)(s+8)[i]</code>（<code>movzbl</code> 零扩展）。在 <code>inst_call</code> 加两个内联分支，
+  反汇编证明 length/get 调用全部消失（off 3+2 处→on 0 处，仅剩 substring 1 处）；
+  精确校准 3 轮交叉验证 <strong>b22 1.24×</strong>（466µs→375µs）。门禁：28/28 校验 + 逐字节 +
+  高位字节(255/128/254 验证零扩展)+ 空串边界 + O0=O3 + A 组 65/65 + ReleaseSafe
+  （守卫跳过、保留 5 处 call）28/28 + 契约零 libLLVM。护栏 O3+SysV+ReleaseFast，
+  <code>DIALC_NO_STRING_INLINE=1</code> 回退。证据链见
+  <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M26 条。</li>
+<li><strong>perf(pass) — M27 循环标量槽 SSA 提升（LLVM mem2reg 循环特化）</strong>：b08（3n+1）
+  内层 ~18 条指令里 collatz 变量 x 独占 6 条栈 load/store、步数 st 另 2 条，根因是
+  循环携带标量未驻留寄存器（已排除除 2 幂强度削减假设：<code>%2</code>/<code>/2</code> 早已优化成
+  <code>test</code>/<code>sar</code>）。新增 pass：支配分析找自然循环，把 loop-carried I64 槽换成 header
+  块参数 phi，read-modify-write 块用块参数传新值，in/out value 定点收敛后删除
+  Load/Store。守卫槽不逃逸、Load dst 不跨块、preheader 有初始化 Store；置于 M22
+  之后，O3+ReleaseFast+x86-64 护栏，<code>DIALC_NO_LOOP_SCALAR=1</code> 回退。同一编译器二进制</li>
+<li>开关 A/B（多 rep 交叉取最小）：<strong>b21 1.295×</strong>（M25 内联 index_of 后字节循环索引
+  槽也受益）、<strong>b08 1.08×</strong>、b22 +2~4%；数组累加循环 b18/b28/b16/b27 有 1~2% 小回退
+  （无简单结构判据可分，保留全量换大收益）。门禁：28/28 checksum + on/off 逐字节
+  28/28 + O0=O3 + ReleaseSafe 零变化 + C 组零 libLLVM。证据链见
+  <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M27 条。</li>
+<li><strong>fix(pass) — 修复 EarlyCSE 跨块悬空引用（既有正确性 bug）</strong>：差分 fuzz 发现 6 个
+  asm/llvm 输出不一致——同一变量传两次给自定义函数（如 <code>add2(a, a)</code>）O0 正确、
+  O2/O3 返回垃圾值（<code>2183040526</code>）。三层剥离定位：<code>inline_calls</code> 重塑 CFG 后，
+  实参 Load 的 dst 使用点散到别的块；<code>early_cse_block</code> 消除重复 Load 时只把替换
+  应用到本块，留下跨块悬空引用 → 读未初始化栈。修复：块内只收集 <code>(被删 dst,
+  复用 reg)</code> 替换对，<code>early_cse</code> 每轮全函数应用（含 term），4 轮不动点收敛链式。
+  验证：6 个 fuzz 用例全部回到 llvm 期望值、diff fuzz <code>DIFF=0</code>、28/28 checksum +
+  逐字节 + O0=O3 + 单测 41/41。纯正确性修复，正常程序性能零变化。证据链见
+  <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M28 条。</li>
+<li><strong>perf(codegen) — M30 局部独占 int[] 的 set 消除 COW 检查与慢路径 call</strong>：把 M18
+  <code>analyze_local_int_arrays</code> 的逃逸分析证据（函数局部、非逃逸、kind=0、rc==1）首次
+  从 IR pass 层传导到 codegen：对指向这些句柄的 <code>dial_array_set</code>，运行时 rc/kind 检查
+  与 COW 慢路径 <code>call</code> 均为死代码，直接发射一条裸 <code>mov v,24(a,i,8)</code> + 返回 a（runtime
+  独占分支的精确等价）。<strong>规模守卫</strong>跳过巨型内联函数（如基准的 <code>run()</code>，587 指令）：
+  在那种函数里删指令会整体平移后续热循环入口、跨 32B uop cache 边界造成 6%~33% 的
+  布局假象退化。仅 O3 + ReleaseFast + x86-64 + 非 -g/PGO/插桩；<code>DIALC_NO_ARRAY_SET_NOCHK=1</code>
+  回退。验证：28/28 checksum + 逐字节 + O0=O3 + ReleaseSafe + fuzz <code>DIFF=0</code>。
+  四语言基准 Dial/C 几何平均 <strong>0.7881×→0.7860×</strong>（b17 快 11.3%、b16 快 5.1%、b18 快
+  3.4%，两轮复测一致）。证据链见
+  <a href="../rationale/unreleased-dev.html">rationale/unreleased-dev.md</a> M30 条。</li>
+</ul>
+<h3 id="性能基准v123-发布前同机实测刷新">性能基准（v1.23 发布前同机实测刷新）</h3>
+<p>发布前修复 M21 后重跑四语言 28 项微基准（<code>bench/data.json</code> 快照、<code>docx/bench.html</code>
+同步重生成、<code>check_bench_data</code> 全绿）；校准法 + 112 项校验和逐项一致。工具链：
+gcc 13.3 <code>-O2</code> / Go 1.21.4 / CPython 3.11 / <strong>dialc 1.23.0 <code>--fast</code></strong>。</p>
+<ul>
+<li><strong>速度几何平均（C=1.00×，越小越快）</strong>：C 1.0000× / <strong>Dial 约 0.779×</strong> /
+  明显快于 Go 与 Python。28 项纯计算耗时之和：C 41.30ms / Dial 39.87ms /
+  Go 48.22ms。Dial 几何平均较 v1.22 基线（0.7860×）收口约 0.9%，M34 全局 RA
+  是主要贡献；复测三轮 0.7745× / 0.7784× / 0.7793× 处于同一噪声带。</li>
+<li><strong>已知短板</strong>：b17 矩阵乘、b12 互递归仍落后 C（asm 后端未做完整自动向量化 /
+  前端闭式折叠）；这是经多轮证伪确认的结构性天花板，不影响功能交付。</li>
+<li><strong>既有测试脆弱性（非本版引入）</strong>：「默认构建与 -O2 汇编逐字节一致」断言受
+  callee-saved 寄存器选择的既有非确定性影响（v1.22 基线即对同一命令偶发产生
+  r12/r13 互换），两种分配运行结果一致、checksum 正确，仅影响逐字节断言的稳定性；
+  未在本版扩大变更集修复。</li>
+</ul><p class="note">← 更早：<a href="v1.22.html">v1.22</a> · <a href="../changelog.html">版本索引</a></p></main></div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>dialc — 静态强类型、显式标注、无 GC 的编译型语言</span>
+    <span class="muted">v1.23 · Rust + inkwell / LLVM 18 · 产物零 LLVM 依赖 · 三重许可 GPL-3.0 OR MIT OR Apache-2.0 · <a class="ext" href="https://github.com/shichencike/Dial" target="_blank" rel="noopener">GitHub 仓库</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -79,6 +79,183 @@
 <li><a href="#p0-arc-泄漏修复v121审查归因被实验推翻定位两个独立根因">P0 ARC 泄漏修复（v1.21）：审查归因被实验推翻，定位两个独立根因</a></li>
 </ul>
 </li>
+<li><a href="#m9-gra-linear含-call-函数改为基于-live-interval-的线性扫描寄存器分配治根-b17">M9-gra-linear：含-call 函数改为基于 live interval 的线性扫描寄存器分配（治根 b17）</a><ul>
+<li><a href="#背景与动机">背景与动机</a></li>
+<li><a href="#方案">方案</a></li>
+<li><a href="#踩坑三次正确性失败逐一定位">踩坑（三次正确性失败，逐一定位）</a></li>
+<li><a href="#验证">验证</a></li>
+<li><a href="#决策">决策</a></li>
+</ul>
+</li>
+<li><a href="#m18-arrflat强化-arc逃逸分析--消除-int-冗余句柄写回">M18-arrflat：强化 ARC/逃逸分析 + 消除 int[] 冗余句柄写回</a><ul>
+<li><a href="#动机用户洞察">动机（用户洞察）</a></li>
+<li><a href="#c-对照实验量化上限两个决定性数据">C 对照实验（量化上限，两个决定性数据）</a></li>
+<li><a href="#实现">实现</a></li>
+<li><a href="#踩坑与放弃路径如实记录">踩坑与放弃路径（如实记录）</a></li>
+<li><a href="#验证_1">验证</a></li>
+<li><a href="#决策_1">决策</a></li>
+</ul>
+</li>
+<li><a href="#m19-借鉴-llvm-pass函数副作用属性--earlycse--licm-精确化">M19 借鉴 LLVM pass：函数副作用属性 + EarlyCSE + LICM 精确化</a><ul>
+<li><a href="#动机用户洞察_1">动机（用户洞察）</a></li>
+<li><a href="#瓶颈实证先定位再动手">瓶颈实证（先定位，再动手）</a></li>
+<li><a href="#实现_1">实现</a></li>
+<li><a href="#踩坑如实记录">踩坑（如实记录）</a></li>
+<li><a href="#验证_2">验证</a></li>
+<li><a href="#后续方向">后续方向</a></li>
+</ul>
+</li>
+<li><a href="#m20-借鉴-llvm-passsimplifycfg--adcecfg-简化与不可达块消除">M20 借鉴 LLVM pass：SimplifyCFG + ADCE（CFG 简化与不可达块消除）</a><ul>
+<li><a href="#实现_2">实现</a></li>
+<li><a href="#验证_3">验证</a></li>
+<li><a href="#说明">说明</a></li>
+</ul>
+</li>
+<li><a href="#m21-mem2reg-安全子集只读标量栈槽提升为-ssa--完整-mem2reg-可行性评估">M21 mem2reg 安全子集：只读标量栈槽提升为 SSA + 完整 mem2reg 可行性评估</a><ul>
+<li><a href="#动机与收益上限实验先量化遵循-e3x-纪律">动机与收益上限实验（先量化，遵循 e3x 纪律）</a></li>
+<li><a href="#完整-mem2reg-的可行性评估诚实结论暂不硬啃">完整 mem2reg 的可行性评估（诚实结论：暂不硬啃）</a></li>
+<li><a href="#安全子集实现本批采纳">安全子集实现（本批采纳）</a></li>
+<li><a href="#验证_4">验证</a></li>
+</ul>
+</li>
+<li><a href="#m22-循环归纳变量-ssa-提升livp--llvm-mem2reg-循环特化">M22 循环归纳变量 SSA 提升（LIVP — LLVM mem2reg 循环特化）</a><ul>
+<li><a href="#动机用户根在-ir判断的汇编实证">动机：用户"根在 IR"判断的汇编实证</a></li>
+<li><a href="#可行性基础">可行性基础</a></li>
+<li><a href="#实现promote_loop_ivs">实现：promote_loop_ivs</a></li>
+<li><a href="#踩坑两轮真实-bug如实记录">踩坑（两轮真实 bug，如实记录）</a></li>
+<li><a href="#验证_5">验证</a></li>
+<li><a href="#说明_1">说明</a></li>
+</ul>
+</li>
+<li><a href="#m23-摸底容器访问治根方向的可行性调查只读未改产品代码">M23 摸底：容器访问治根方向的可行性调查（只读，未改产品代码）</a><ul>
+<li><a href="#三个假设逐一证伪都做了实证不是推测">三个假设逐一证伪（都做了实证，不是推测）</a></li>
+<li><a href="#真正发现差距是结构性的gcc--o3-自动向量化asm-后端没有">真正发现：差距是结构性的——gcc -O3 自动向量化，asm 后端没有</a></li>
+<li><a href="#关于-m18-set-守卫的补充认知">关于 M18 set 守卫的补充认知</a></li>
+<li><a href="#后续方向按-roi-排序均需重新量化后再立项">后续方向（按 ROI 排序，均需重新量化后再立项）</a></li>
+<li><a href="#m23-续向量化假设再证伪定位到-gra-句柄iv-未驻留最终结论">M23 续：向量化假设再证伪，定位到 GRA 句柄/IV 未驻留（最终结论）</a></li>
+</ul>
+</li>
+<li><a href="#m24a-方向循环不变量句柄驻留最小原型实证负收益已回退">M24：A 方向「循环不变量句柄驻留」最小原型——实证负收益，已回退</a><ul>
+<li><a href="#摸底只读逐层验证修正前一轮认知">摸底（只读，逐层验证）——修正前一轮认知</a></li>
+<li><a href="#原型实现106-行已完全回退">原型实现（106 行，已完全回退）</a></li>
+<li><a href="#结果负收益全部回退">结果：负收益，全部回退</a></li>
+<li><a href="#最终结论与死结本质">最终结论与死结本质</a></li>
+</ul>
+</li>
+<li><a href="#m23-e3r梭哈-a-方向的唯一真实交付--结构性天花板结论">M23-e3r：梭哈 A 方向的唯一真实交付 + 结构性天花板结论</a><ul>
+<li><a href="#七个方向的实证结论全部实测无一靠推测">七个方向的实证结论（全部实测，无一靠推测）</a></li>
+<li><a href="#唯一真实交付m23-e3r-跨无关栈-store-的冗余-reload-消除">唯一真实交付：M23-e3r 跨无关栈 store 的冗余 reload 消除</a></li>
+</ul>
+</li>
+<li><a href="#m25换条路字符串算法内联b21-281首个数量级收益">M25：换条路——字符串算法内联，b21 2.81×（首个数量级收益）</a><ul>
+<li><a href="#方向选择依据">方向选择依据</a></li>
+<li><a href="#实现inst_call-内联分支约-60-行">实现（inst_call 内联分支，约 60 行）</a></li>
+<li><a href="#实测证据全部实证">实测证据（全部实证）</a></li>
+<li><a href="#结论与后续">结论与后续</a></li>
+<li><a href="#基准刷新2026-11-27四语言校准法">基准刷新（2026-11-27，四语言校准法）</a></li>
+</ul>
+</li>
+<li><a href="#m26字符串内联第二刀lengthget-内联b22-124">M26：字符串内联第二刀——length/get 内联，b22 1.24×</a><ul>
+<li><a href="#热点定位反汇编实证">热点定位（反汇编实证）</a></li>
+<li><a href="#实现inst_call-两个内联分支约-45-行">实现（inst_call 两个内联分支，约 45 行）</a></li>
+<li><a href="#实测证据">实测证据</a></li>
+<li><a href="#未触碰部分与后续">未触碰部分与后续</a></li>
+<li><a href="#基准刷新2026-11-27四语言校准法_1">基准刷新（2026-11-27，四语言校准法）</a></li>
+</ul>
+</li>
+<li><a href="#m27循环标量槽-ssa-提升llvm-mem2reg-循环特化-b08-108--b21-129">M27：循环标量槽 SSA 提升（LLVM mem2reg 循环特化）—— b08 1.08× / b21 1.29×</a><ul>
+<li><a href="#热点定位反汇编实证_1">热点定位（反汇编实证）</a></li>
+<li><a href="#实现passrs-新-pass约-260-行">实现（pass.rs 新 pass，约 260 行）</a></li>
+<li><a href="#探索过的判据均证伪保留记录">探索过的判据（均证伪，保留记录）</a></li>
+<li><a href="#实测证据同一编译器二进制--回退开关-ab79-次交叉取最小多-rep-一致">实测证据（同一编译器二进制 + 回退开关 A/B，7~9 次交叉取最小，多 rep 一致）</a></li>
+<li><a href="#门禁">门禁</a></li>
+<li><a href="#基准刷新2026-11-27四语言校准法_2">基准刷新（2026-11-27，四语言校准法）</a></li>
+</ul>
+</li>
+<li><a href="#m28修复-earlycse-跨块悬空引用同一变量传两次的垃圾值-bug正确性">M28：修复 EarlyCSE 跨块悬空引用——同一变量传两次的垃圾值 bug（正确性）</a><ul>
+<li><a href="#根因三层剥离">根因（三层剥离）</a></li>
+<li><a href="#定位inline_calls--early_cse_block-的组合">定位：inline_calls + early_cse_block 的组合</a></li>
+<li><a href="#修复passrs约-22-行">修复（pass.rs，约 22 行）</a></li>
+<li><a href="#验证_6">验证</a></li>
+<li><a href="#净赢说明">净赢说明</a></li>
+</ul>
+</li>
+<li><a href="#m29未采纳substringlengthget-消费融合--单项有效但整体净亏已回退">M29（未采纳）：substring→length/get 消费融合 — 单项有效但整体净亏，已回退</a><ul>
+<li><a href="#动机与实证">动机与实证</a></li>
+<li><a href="#实现严格-ir-pass已回退">实现（严格 IR pass，已回退）</a></li>
+<li><a href="#验证功能全绿">验证（功能全绿）</a></li>
+<li><a href="#否决理由布局效应导致净亏">否决理由：布局效应导致净亏</a></li>
+<li><a href="#结论">结论</a></li>
+<li><a href="#附带大规模正确性回归本轮坐实-m28">附带：大规模正确性回归（本轮坐实 M28）</a></li>
+</ul>
+</li>
+<li><a href="#本轮排查未采纳b14b18-数组项与重复-get-cse--均触及已证伪的天花板">本轮排查（未采纳）：b14/b18 数组项与重复 get CSE — 均触及已证伪的天花板</a><ul>
+<li><a href="#b14licm-已正确外提瓶颈在-gra-跨块不变量驻留m24-已证伪">b14：LICM 已正确外提，瓶颈在 GRA 跨块不变量驻留（M24 已证伪）</a></li>
+<li><a href="#b14-重复-dial_array_get收益上限仅-15不值得">b14 重复 dial_array_get：收益上限仅 1.5%，不值得</a></li>
+<li><a href="#结论_1">结论</a></li>
+</ul>
+</li>
+<li><a href="#本轮排查未采纳b21-的-078-是脆弱黄金布局假象32b-对齐无法稳定">本轮排查（未采纳）：b21 的 0.78× 是脆弱黄金布局假象，32B 对齐无法稳定</a><ul>
+<li><a href="#动机重审-m29-回退的根因">动机：重审 M29 回退的根因</a></li>
+<li><a href="#判别实验不改编译器只在源码层手动融合-b22">判别实验：不改编译器，只在源码层手动融合 b22</a></li>
+<li><a href="#反汇编定位不是循环头对齐是-uop-cache-set-冲突">反汇编定位：不是循环头对齐，是 uop cache set 冲突</a></li>
+<li><a href="#假设证伪升-32b-对齐p2align-5无效且有害">假设证伪：升 32B 对齐（.p2align 5）无效且有害</a></li>
+<li><a href="#结论与决策含义">结论与决策含义</a></li>
+</ul>
+</li>
+<li><a href="#m30采纳局部独占-int-的-set-消除-cow-检查--治根传导--规模守卫">M30（采纳）：局部独占 int[] 的 set 消除 COW 检查 —— 治根传导 + 规模守卫</a><ul>
+<li><a href="#动机用户选架构级治根">动机：用户选「架构级治根」</a></li>
+<li><a href="#摸底定位唯一未被证伪的架构级切入点">摸底：定位唯一未被证伪的架构级切入点</a></li>
+<li><a href="#实现48-行含完整护栏">实现（48 行，含完整护栏）</a></li>
+<li><a href="#关键转折规模守卫本轮最重要的教训">关键转折：规模守卫（本轮最重要的教训）</a></li>
+<li><a href="#验证全绿">验证（全绿）</a></li>
+<li><a href="#结论与决策含义_1">结论与决策含义</a></li>
+</ul>
+</li>
+<li><a href="#本轮排查未采纳gra-治根剩余路径证伪--b17-跨块驻留是硬天花板">本轮排查（未采纳）：GRA 治根剩余路径证伪 — b17 跨块驻留是硬天花板</a><ul>
+<li><a href="#动机承接-m30-继续架构级治根">动机：承接 M30 继续「架构级治根」</a></li>
+<li><a href="#探针-1线性扫描扩池-610res_pool-证伪">探针 1：线性扫描扩池 6→10（RES_POOL）— 证伪</a></li>
+<li><a href="#探针-2强制小型函数走-analyze_unified10-phys-全局绑定-证伪且危险">探针 2：强制小型函数走 analyze_unified（10 phys 全局绑定）— 证伪且危险</a></li>
+<li><a href="#全局判断gra-四条主要路径全部证伪">全局判断：GRA 四条主要路径全部证伪</a></li>
+<li><a href="#结论含义">结论含义</a></li>
+</ul>
+</li>
+<li><a href="#本轮排查未采纳禁用内联让-bxx-独立--净亏内联策略维持现状">本轮排查（未采纳）：禁用内联让 bXX 独立 — 净亏，内联策略维持现状</a><ul>
+<li><a href="#动机run-巨型函数是布局假象与跨块-gra-退化的共同根源">动机：run() 巨型函数是布局假象与跨块 GRA 退化的共同根源</a></li>
+<li><a href="#探针inline_max_callee_blocks-160完全禁用内联">探针：INLINE_MAX_CALLEE_BLOCKS 16→0（完全禁用内联）</a></li>
+<li><a href="#决策含义">决策含义</a></li>
+</ul>
+</li>
+<li><a href="#m31立项探索未采纳完整-greedy-ra-phase-1--全局-phys-分配证伪配套-emit-重构是硬骨头">M31（立项探索，未采纳）：完整 Greedy RA Phase 1 — 全局 phys 分配证伪，配套 emit 重构是硬骨头</a><ul>
+<li><a href="#背景用户立项完整-greedy-ra">背景：用户立项「完整 Greedy RA」</a></li>
+<li><a href="#根因诊断反汇编实证">根因诊断（反汇编实证）</a></li>
+<li><a href="#实现build_global_linear_plansdialc_gra_greedy-开关">实现：build_global_linear_plans（DIALC_GRA_GREEDY 开关）</a></li>
+<li><a href="#三个版本实证">三个版本实证</a></li>
+<li><a href="#关键结论greedy-ra-的真正难点">关键结论：Greedy RA 的真正难点</a></li>
+<li><a href="#决策含义_1">决策含义</a></li>
+</ul>
+</li>
+<li><a href="#m32立项探索未采纳完整-greedy-ra-phase-2--loop-invariant-全局-pin-证伪--根因精确锁定">M32（立项探索，未采纳）：完整 Greedy RA Phase 2 — loop-invariant 全局 pin 证伪 + 根因精确锁定</a><ul>
+<li><a href="#背景接续-m31-phase-1换精准-pin路线避开全局-first-fit-的两处退化">背景：接续 M31 Phase 1，换「精准 pin」路线避开全局 first-fit 的两处退化</a></li>
+<li><a href="#实现与实证">实现与实证</a></li>
+<li><a href="#反汇编实证b17-j-内层循环体独立-b17s-b14-块">反汇编实证（b17 j 内层循环体，独立 b17.s b14 块）</a></li>
+<li><a href="#关键结论根因锁定为loop-invariant-栈槽未-ssa-化">关键结论：根因锁定为「loop-invariant 栈槽未 SSA 化」</a></li>
+</ul>
+</li>
+<li><a href="#m33立项探索未采纳跨块-loop-invariant-固定-pin--与线性扫描争抢-callee-saved净亏">M33（立项探索，未采纳）：跨块 loop-invariant 固定 pin — 与线性扫描争抢 callee-saved，净亏</a><ul>
+<li><a href="#背景修正-m32-的诊断偏差首次精确定位-b17-栈-reload-的机制">背景：修正 M32 的诊断偏差，首次精确定位 b17 栈 reload 的机制</a></li>
+<li><a href="#决定性旁证legacy-全函数全局驻留反而更慢">决定性旁证：legacy 全函数全局驻留反而更慢</a></li>
+<li><a href="#原型混合方案固定-pin-跨块值--线性扫描短命值">原型：混合方案（固定 pin 跨块值 + 线性扫描短命值）</a></li>
+<li><a href="#结论结构性天花板再次确认">结论：结构性天花板再次确认</a></li>
+</ul>
+</li>
+<li><a href="#m34已采纳净赢完整全局-greedy-ra--emit-状态机重构--几何平均-07860--07688">M34（已采纳，净赢）：完整全局 Greedy RA + emit 状态机重构 —— 几何平均 0.7860 → 0.7688</a><ul>
+<li><a href="#兑现-m31m33-划定的边界">兑现 M31/M33 划定的边界</a></li>
+<li><a href="#实现srccodegen_asmrs">实现（src/codegen_asm.rs）</a></li>
+<li><a href="#验证两轮独立基准--27-项-golden-差分">验证（两轮独立基准 + 27 项 golden 差分）</a></li>
+<li><a href="#结论_2">结论</a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -4294,12 +4471,1103 @@ C runtime 的 <code>dial_string_new</code> 确实每次堆分配（对比 asm �
 验证：t1 百万拼接 36MB→3.8MB，e1~e6 llvm 48MB→~2MB。</p>
 <p><strong>工程化</strong>：R22 门禁（tests/pkg/r22_arc_leak_{scope,literal}.dial）双后端跑压测 + GNU time
 峰值 RSS 断言（阈值 12MB，修复版 2-3MB 有 4x 余量，泄漏版 &gt;20MB）；无 GNU time 平台退化
-为功能冒烟，不误报 CI。CHANGELOG Fixed 段 + 本证据链同步。</p><p class="note">更新：<a href="roadmap-gap-analysis.html">roadmap-gap-analysis</a> → · <a href="../rationale.html">理由索引</a></p></main></div>
+为功能冒烟，不误报 CI。CHANGELOG Fixed 段 + 本证据链同步。</p>
+<hr />
+<h2 id="m9-gra-linear含-call-函数改为基于-live-interval-的线性扫描寄存器分配治根-b17">M9-gra-linear：含-call 函数改为基于 live interval 的线性扫描寄存器分配（治根 b17）</h2>
+<h3 id="背景与动机">背景与动机</h3>
+<p>b17（64×64 矩阵乘）长期是 asm 后端相对 GCC 的典型短板。诊断确认其根因不是寄存器
+<strong>数量</strong>而是<strong>分配架构</strong>：b17 内层块有 15+ 个等权（score 全为 128）热 SSA 临时值，
+含-call 路径只能用 6 个 callee-saved 寄存器，静态 top-N 绑定只让 1 个临时值进名额，
+其余全走栈槽 → 每轮迭代大量 store/load 往返。此前 5 个受控实验（扩池 6→10、
+提升槽优先、score top20 诊断等）证明：在静态绑定架构内调参对 b17 无收益，
+且扩池到 caller-saved 会因 call 破坏驻留值导致 b22 段错误。结论：<strong>必须改架构</strong>。</p>
+<p>前序实验记录见任务 #800；本条为治根实现（任务 #803）。</p>
+<h3 id="方案">方案</h3>
+<p>在 <code>codegen_asm.rs</code> 新增 <code>build_linear_plans()</code>，对 <code>analyze_unified_with_calls</code>
+（含-call 函数）的 plans 做覆盖：</p>
+<ol>
+<li><strong>块内 live interval</strong>：<code>block_live_ranges</code> 计算每个候选 vreg 的 <code>[def_ii, last_use_ii]</code>，
+   含 term 中的 cond/phi/return 使用点；块参数视为 start=0。</li>
+<li><strong>线性扫描 first-fit</strong>：按 <code>(start, end 降序, vreg)</code> 排序，为每个 vreg 找一个在 start
+   处空闲的 callee-saved（占用者 end &lt; start 即释放）。<strong>只用 callee-saved 池</strong>——跨 call
+   安全，从根上避免 call 破坏驻留值（这是前序扩池实验段错误的直接教训）。放不下的 vreg
+   走栈槽，零误驻留。</li>
+<li><strong>动态驻留段 <code>DynSeg</code></strong>：把每个块的指令区间按所有 start/end+1 切成段，每段记录生效的
+   <code>resident</code> 映射与进入该段要执行的 <code>loads</code>。emit 主循环每条指令前 <code>sync_dyn(ii)</code> 推进段。</li>
+<li><strong>写回基于当前 resident 实时决定</strong>（关键修正）：段切换时回写"当前 resident 中仍
+   dirty 且即将离开"的值，不依赖静态 <code>spills</code>——因为同一 phys 在后续段可能被别的 vreg
+   复用，静态记录的 phys 此刻已非原持有者，用它写回会把垃圾写进栈槽。每个 vreg 的
+   live range 内 phys 固定，故"在新段仍以同 phys 驻留"的值跳过回写（值已在该 phys 中）。</li>
+</ol>
+<h3 id="踩坑三次正确性失败逐一定位">踩坑（三次正确性失败，逐一定位）</h3>
+<ol>
+<li><strong>b17 rc=137 / b22 结果=0</strong>：<code>flush_residency</code> 在 term 前清空 dirty，但线性模式
+   <code>flush_mask</code> 被清空导致什么都没写回，随后 <code>sync_dyn(n)</code> 检查 dirty 时已空 → 跨块
+   累加器丢失。修复：线性模式下块尾对当前 resident 所有 dirty 值无条件回写。</li>
+<li><strong>off-by-one 段切换</strong>：<code>segs[k].spills</code> 语义是"从 seg[k-1] 切到 seg[k] 时写回"，
+   原代码执行 <code>[dyn_seg_idx, target)</code> 漏掉目标段、多执行当前段（phys 已被覆盖）→
+   b17 归零。修复过程中进一步发现静态 spills 在 phys 复用时天然不可靠，改为方案第 4 点
+   的"基于当前 resident 实时写回"，彻底移除对 spills 时机与 off-by-one 的依赖。</li>
+<li><strong>callback_state_demo 段错误（A 组 1/65）</strong>：<code>linear_candidate</code> 把 <strong>Alloca 地址槽的
+   dst vreg</strong>经 <code>promotable</code> 纳入线性扫描；段首 <code>def_at_from</code> 误判 Alloca 指令为"已定义
+   该 vreg"而跳过 load，但 Alloca 不往 phys 写值 → phys 保留垃圾被当值读取。修复：
+   <code>linear_candidate</code> 显式排除 <code>alloca_off</code> 里的所有地址槽（与 <code>val_phys</code> 口径一致）。</li>
+</ol>
+<h3 id="验证">验证</h3>
+<ul>
+<li><strong>正确性</strong>：28 项校验和全绿（每项独立真值）；A 组 65/65 正向 golden + B 组负向 +
+  D 组 Fail-Fast 零回归；callback_state_demo（函数指针回调 + 裸指针状态）修复后输出
+  <code>10/10</code>。<code>DIALC_GRA_LEGACY=1</code> 回滚开关可精确隔离本改动。</li>
+<li><strong>护栏</strong>：入口已挡非 x86-64 / -g / O0-O1 / has_inline_asm；含 EnvInit(longjmp) 与
+  <code>gra_blocked</code> 函数退回逐块模式；PGO/instrument 态正交（计数器 clobber caller-saved，
+  入口计数在驻留开启前），零变化。</li>
+<li><strong>A/B（两轮交替，各任务自校准 rep、5 次取最小，几何平均）</strong>：11 个代表任务
+  几何平均 <strong>0.866x（快 13.4%）</strong>，b17 <strong>0.821x（快 18%）</strong>，b07 0.625x、b06 0.683x、
+  b23 0.717x、b18 0.865x、b05 0.851x；b04/b12 持平；b14（cache-bound 随机访存）1.164x、
+  b08 1.022x 小幅退化——段切换开销在访存主导场景凸显，作为已知权衡记录，整体方向正收益。</li>
+</ul>
+<h3 id="决策">决策</h3>
+<p>默认启用（O2+ x86-64 含-call 函数），保留 <code>DIALC_GRA_LEGACY=1</code> 回滚开关供诊断隔离。
+这是 asm 后端首个真正的 live-interval 线性扫描分配器，替代静态 top-N 绑定，
+从架构层面解决 b17 类"大量等权短命临时值竞争少数寄存器"的短板。</p>
+<hr />
+<h2 id="m18-arrflat强化-arc逃逸分析--消除-int-冗余句柄写回">M18-arrflat：强化 ARC/逃逸分析 + 消除 int[] 冗余句柄写回</h2>
+<h3 id="动机用户洞察">动机（用户洞察）</h3>
+<p>用户提出：性能衰减的根可能不在寄存器分配，而在 <strong>IR 抽象层次</strong>——抽象过高（用 Call
+表示访存）导致优化器看不穿。dialc 是 C 布局 + C runtime，本可贴合 C 的 IR。这一判断
+比局部优化更接近治根。</p>
+<p>实证确认：b17（矩阵乘）经 M9 GRA 治根后仍比 <code>gcc -O2</code> 慢 <strong>5.86×</strong>（0.843 vs 0.144
+ms/iter）。根因是数组下标 <code>a[i]</code> 在 IR 里是 <code>Call dial_array_get(handle, i)</code>，LICM/IVR
+看不穿它是访存；<code>load handle</code> 在循环内每轮重复。</p>
+<h3 id="c-对照实验量化上限两个决定性数据">C 对照实验（量化上限，两个决定性数据）</h3>
+<ol>
+<li><strong>句柄间接 vs 裸栈数组</strong>：C 里两者几乎同速（0.164 vs 0.167 ms）——编译器把句柄
+   Load 提升为循环不变量后，间接寻址本身不是瓶颈。<strong>能否提升句柄才是关键</strong>。</li>
+<li><strong>禁止提升 vs 提升</strong>：volatile 句柄（每轮重载）0.231 ms vs 局部句柄（提升）
+   0.153 ms——<strong>差 1.51×</strong>。这是"句柄提升"的理论收益上限。</li>
+</ol>
+<h3 id="实现">实现</h3>
+<ol>
+<li><strong>强化 ARC/逃逸分析</strong>（<code>analyze_local_int_arrays</code>，替代原极弱的 <code>simplify_arc</code>
+   同块净零配对）：识别"函数局部、非逃逸、kind=0（纯 int 元素）"的数组句柄槽——
+   <code>dial_array_new(0)</code> 建槽 + 句柄别名闭包 + 白名单 runtime 调用边界 +
+   Return/间接调用/字段地址/算术使用一律判逃逸。精确识别 b17 的 A/B/C（槽 0/2/4），
+   string[] 的 b21 正确排除（kind=1）。零误报。</li>
+<li><strong>消除冗余句柄写回</strong>（<code>elide_array_handle_store</code>）：kind=0 局部独占数组（rc==1、
+   kind==0）的 <code>dial_array_set</code> 恒等返回 a（不 COW/不 realloc），lower 生成的
+   <code>Store handle_slot, set_ret</code> 冗余。删除后热循环内句柄槽不再被修改（从 3 处写回
+   降到 2 处，均在初始化阶段）。共删 13 条。</li>
+<li>护栏：仅 O3 + ReleaseFast + x86-64 + 非 -g/PGO/instrument（<code>asm.rs</code> 挂接在
+   inline 之后、LICM 之前）。O2/ReleaseSafe 零变化已验证。</li>
+</ol>
+<h3 id="踩坑与放弃路径如实记录">踩坑与放弃路径（如实记录）</h3>
+<ul>
+<li><strong>放弃：把句柄槽加入 GRA promotable 集合</strong>。看似正解（句柄 Load 退化为寄存器搬运），
+  实测 <strong>7 个数组函数全部段错误</strong>。GDB 定位：<code>dial_array_release</code> 路径把句柄槽当地址
+  二次解引用（<code>movq (%r10), %rdi</code>）——整个 codegen 对句柄槽有多处隐式假设（ARC、
+  array 内联），不是加回候选就行。已完整回退。</li>
+<li><strong>放弃：IR 层把 get/set 换成 PtrAdd+Load</strong>。codegen 的 <code>dial_array_get/set</code> 热路径
+  内联已是单条 <code>mov 24(%rax,%r10,8)</code>，换成 PtrAdd+Load 不会更快。</li>
+<li><strong>未完成：LICM 句柄提升（1.51× 上限）</strong>。诊断定位障碍：LICM 的 modified 集合把
+  <code>Call</code> 的所有参数（含句柄 vreg）标记为"被修改"，且句柄槽的 Alloca 定义块判定
+  阻止提升；push 初始化循环里 slot 确实被改（modified=true，保守正确）。真正实现
+  需要一个"句柄不变量"专用提升 pass 或 LICM 白名单化 dial_array_<em> 调用，属另一个
+  量级工程，风险与时间成本高，</em><em>列为后续方向</em>*。</li>
+</ul>
+<h3 id="验证_1">验证</h3>
+<ul>
+<li>正确性：28 项校验全绿（每项独立真值）；A 组 65/65 正向 golden 零回归；
+  callback_state_demo 回归通过；护栏验证 O2/ReleaseSafe 零变化、与 GRA 回滚正交。</li>
+<li>性能（两轮交替、自校准、5 次取最小）：7 个数组密集用例几何平均 <strong>0.963×（快 3.7%）</strong>，
+  b17 0.952×（快 4.8%）、b28 0.943×、b15 0.946×、b16 0.958×——全部改善、方向一致。</li>
+</ul>
+<h3 id="决策_1">决策</h3>
+<p>M18 作为"低成本、低风险、方向正确"的增量采纳：强化 ARC 分析本身独立有价值（为将来
+任何句柄优化提供安全判据），冗余写回消除有稳定正收益且语义清晰。更大的 1.51× 句柄
+提升收益已精确定位障碍，留待专门的"句柄不变量提升"工程，不在本轮硬啃。</p>
+<h2 id="m19-借鉴-llvm-pass函数副作用属性--earlycse--licm-精确化">M19 借鉴 LLVM pass：函数副作用属性 + EarlyCSE + LICM 精确化</h2>
+<h3 id="动机用户洞察_1">动机（用户洞察）</h3>
+<p>用户指出「pass 咱们也太过于弱了，我知道 LLVM 有什么好的算法，咱们也引用」。
+在四项候选（mem2reg 治根 / 副作用属性+LICM / GVN+CFG+ADCE / JumpThread+Unswitch）
+中用户全选。总纲不变：asm 主力、零 LLVM 库依赖，只<strong>借鉴算法思想</strong>，在自研 IR 自研实现。</p>
+<h3 id="瓶颈实证先定位再动手">瓶颈实证（先定位，再动手）</h3>
+<p>对 b17 的 post-IR 逐块分析发现，M18/M9 之后真正的短板已不是句柄提升本身：
+- 句柄 Load 已在块4（i/k 循环 preheader）外提（<code>dst:32/46/48/52</code>）；
+- <code>dial_array_get</code> 已在 codegen 内联成单条 <code>movq 24(%rax,%r10,8)</code>；
+- <strong>但 j 循环体（块14）仍有重复栈槽 Load</strong>：<code>Load dst:47/49 ptr:41</code>、
+  <code>Load dst:44/55 ptr:38</code>——同一槽块内读两次、中间无写入。
+- 根因：旧 <code>cse()</code> 只处理 Bin/Un/Cmp/Conv 纯算术指令，<strong>完全不碰 Load</strong>，
+  这是 LLVM EarlyCSE / MemDep 存在的原因。</p>
+<h3 id="实现_1">实现</h3>
+<ol>
+<li><strong><code>MemEffect</code> 副作用属性表</strong>（LLVM Function Attributes 子集）：<code>ReadNone</code> /
+   <code>ReadOnly</code> / <code>WriteArg0</code> / <code>Unknown</code>。白名单 runtime 显式标注（get/length/eq 等
+   readonly；set/push 等 WriteArg0），白名单外一律 <code>Unknown</code>（保守，绝不漏标误删）。</li>
+<li><strong><code>early_cse</code></strong>：块内维护 <code>ptr vreg → Value</code> 可用值表；Load 命中复用、删除；
+   Store / 写类 Call / ARC / CallIndirect / InlineAsm / EnvInit / FieldAddr / PtrAdd
+   按副作用失效；不动点 4 轮。仅 x86-64 + O2+ + 非 -g/PGO/instrument（同 inline 护栏），
+   挂接在 inline 之后、LICM 之前（<code>src/asm.rs</code>）。</li>
+<li><strong>LICM modified 集合精确化</strong>：旧逻辑把 <code>Call</code> 的所有实参一律标「被修改」，导致
+   <code>dial_array_get(handle,i)</code> 这类只读调用误伤句柄槽；改为按 <code>MemEffect</code> 分类——
+   <code>ReadNone</code>/<code>ReadOnly</code> 不失效，仅 <code>WriteArg0</code>/<code>Unknown</code> 失效实参。</li>
+</ol>
+<h3 id="踩坑如实记录">踩坑（如实记录）</h3>
+<ul>
+<li><strong>Store 值传播破坏正确性</strong>：初版 <code>Store{ptr,val}</code> 把 <code>avail[ptr]=val</code> 用于后续
+  Load 转发（LLVM EarlyCSE 的完整形态）。实测 b23 校验和变 0——verbose dump 定位到
+  block2 <code>Load dst:22 ptr:4</code> 复用了 <code>Store ptr:4 val:5</code>。根因是跨轮次不动点中，
+  被删除 Load 的 dst 在其它块经块参数引用，块内替换（只改后续指令）未覆盖。
+  <strong>修正</strong>：Store 一律 <code>avail.clear()</code>（只做 Load-Load 复用，不做 Store-Load 转发），
+  28/28 恢复。这是 LLVM EarlyCSE 的更安全子集，收益略小但语义无懈可击。</li>
+</ul>
+<h3 id="验证_2">验证</h3>
+<ul>
+<li>正确性：28/28 校验和；A 组 <code>tests/asm_golden</code> 23/23 编译运行；O3 组编译运行；
+  <code>examples/callback_state_demo.dial</code> 输出逐字节一致；O2 校验和正确。</li>
+<li>性能（5 次取最小，自校准）：b17 1.2867→1.2206ms（快 5.1%）、
+  b15 1.0111→0.9747ms（快 3.6%）、b23 快 0.6%、b28 快 0.7%；方向一致、无退化。</li>
+<li>护栏：零 LLVM 库依赖（默认 <code>cargo build</code> 无 <code>--features llvm</code>）、LLVM 路径零改动、
+  AArch64 零变化、版本 1.22.0、不打 tag、零新依赖。</li>
+</ul>
+<h3 id="后续方向">后续方向</h3>
+<p>EarlyCSE 只解决块内重复 Load，收益有限（1~5%）。更大收益（C 实验的 1.51× 句柄提升
+上限）需要跨块 SSA 化——即用户全选的 <strong>mem2reg 治根</strong>项，待本项稳定后推进。</p>
+<h2 id="m20-借鉴-llvm-passsimplifycfg--adcecfg-简化与不可达块消除">M20 借鉴 LLVM pass：SimplifyCFG + ADCE（CFG 简化与不可达块消除）</h2>
+<h3 id="实现_2">实现</h3>
+<ul>
+<li><strong>不可达块消除（ADCE 子集）</strong>：从 entry 做可达性 DFS，删除不可达块。保留块 id 空洞
+  （codegen 按 <code>block.id</code> 生成标签，空洞无害）。同时清掉 <code>unroll_loops</code> /
+  <code>specialize_recursive_calls</code> 用 <code>Term::Unreachable</code> 断边后遗留的死块——这是个既有缺口：
+  旧 <code>dce()</code> 只删纯指令、从不删块。</li>
+<li><strong>跳转链折叠（SimplifyCFG 子集）</strong>：<code>A --Jump--&gt; B</code>（B 无块参数、B 唯一前驱 A、
+  B 非入口）→ 把 B 指令并入 A、A 的 term 改为 B 的 term、删 B。涉及块参数（phi）
+  的块一律跳过（传值语义复杂，保守）。一轮只折一处，最多 8 轮不动点。</li>
+<li>护栏：O2+ / x86-64 / 非 -g/PGO/instrument（同 inline），置于所有 pass 之后。</li>
+</ul>
+<h3 id="验证_3">验证</h3>
+<ul>
+<li><code>DIALC_DUMP_SIMPLIFYCFG=1</code> 实测：折叠 30 个跳转链、删除 25 个不可达块。</li>
+<li>正确性：28/28 校验和；A 组 23/23 编译运行；callback_state_demo 逐字节一致；
+  O2 校验和正确。</li>
+<li>性能：基本持平（b12/b28 略好、b17/b23 在噪声内波动）——CFG 简化主要清理
+  编译期生成的死结构，本身非提速主力，但为后续 GVN/mem2reg 创造规整 CFG。</li>
+<li>护栏：零 LLVM 库依赖、LLVM 路径/AArch64 零改动、版本 1.22.0、不打 tag、零新依赖。</li>
+</ul>
+<h3 id="说明">说明</h3>
+<p>GVN（全局值编号）暂缓并入本项：当前 post-IR 有 350 个 Load，跨块 Load 复用需完整
+支配树 + 内存版本，风险高；且 mem2reg（用户全选的治根项）会从根上消除大量栈槽 Load，
+届时 GVN 才有更大空间。决定把 GVN 与 mem2reg 协同推进，避免重复造轮子。</p>
+<h2 id="m21-mem2reg-安全子集只读标量栈槽提升为-ssa--完整-mem2reg-可行性评估">M21 mem2reg 安全子集：只读标量栈槽提升为 SSA + 完整 mem2reg 可行性评估</h2>
+<h3 id="动机与收益上限实验先量化遵循-e3x-纪律">动机与收益上限实验（先量化，遵循 e3x 纪律）</h3>
+<p>用户全选 mem2reg 治根项。先做 C 对照实验量化上限：纯累加循环（<code>s += i</code>），
+寄存器版归纳变量 2.737ms vs volatile 强制栈槽版 6.385ms——<strong>差 2.33×</strong>，与 M18
+句柄提升实验同级别。证明"栈槽 Load/Store 消除"有巨大收益空间。</p>
+<h3 id="完整-mem2reg-的可行性评估诚实结论暂不硬啃">完整 mem2reg 的可行性评估（诚实结论：暂不硬啃）</h3>
+<p>当前 IR 诊断（10 函数 post-IR）：138 个栈槽、350 个 Load、235 个 Store；槽0（run
+的 <code>name</code> 参数）被 Load 55 次。完整 mem2reg 需把栈槽提升为 SSA + 块参数(phi)，
+处理循环归纳变量（每轮 Load iv / Store iv+1）的跨块数据流。三重高风险：
+1. codegen 对栈槽有深层假设（prologue 直接写 <code>alloca_off</code> 内存、GRA 驻留、phi 装载）；
+2. M18 教训：把句柄槽加入 GRA promotable 即 7 函数段错误（<code>dial_array_release</code>
+   对句柄槽二次解引用）；
+3. 350 个 Load 中大量是循环归纳变量，需完整支配树 + phi 重建，内核级工程。</p>
+<p>结论：完整 mem2reg 收益上限高但风险与工程量不匹配，按"正确性优先 + 先量化 ROI"
+纪律，<strong>本轮只落地绝对安全子集</strong>，完整版列为独立大工程待后续专门立项。</p>
+<h3 id="安全子集实现本批采纳">安全子集实现（本批采纳）</h3>
+<p><code>promote_readonly_slots</code>：把满足全部判据的栈槽，其所有 Load 提升为入口处单次
+Load 的 SSA 值（无 phi、无跨块写）：
+1. 槽类型是标量（I64/I32/F64/F32/I1/I8），排除 Handle/Ptr/FnPtr/Struct（规避 M18）；
+2. IR 内无 <code>Store{ptr:slot}</code>（参数槽由 prologue 在 IR 外写；局部槽有 Store 则跳过）；
+3. 槽地址不逃逸（不作 PtrAdd/FieldAddr base、Call 实参、Store val、Return/Jump/Branch
+   args、ARC ptr）；
+4. entry 块首插一次 <code>Load</code>，替换全函数其余 Load 为 <code>Value::Reg(new)</code>。
+挂接：inline 后 / EarlyCSE 前，O2+ / x86-64 / 非 -g/PGO/instrument。</p>
+<h3 id="验证_4">验证</h3>
+<ul>
+<li>实测提升 17 次 Load（fibR/treeR/evR/odR 的 I64 参数槽；run 的 Handle 槽按判据 1 排除）。</li>
+<li>正确性：28/28 校验；A 组 23/23；callback_state_demo 逐字节一致；O2 正确；
+  <strong>专门构造非编译期常量的实参测试</strong>（fib/addmul，<code>args()</code> 运行时读入）——O3 与 O0
+  在 n=5/10/12/15 下输出逐组一致，证明 prologue 写槽→入口 Load 读槽链路正确。</li>
+<li>性能：bench 基本持平（这些递归纯函数已被 <code>fold_pure_calls</code> 常量折叠覆盖，收益重叠）；
+  价值在用户真实程序（未被折叠的参数密集/递归函数）。</li>
+<li>AArch64：本 pass 有 x86-64 护栏、零变化（某测试程序的 AArch64 报错经 stash 对比
+  确认为基线既有现象，与本批无关）。</li>
+<li>护栏：零 LLVM 库依赖、LLVM 路径零改动、版本 1.22.0、不打 tag、零新依赖。</li>
+</ul>
+<h2 id="m22-循环归纳变量-ssa-提升livp--llvm-mem2reg-循环特化">M22 循环归纳变量 SSA 提升（LIVP — LLVM mem2reg 循环特化）</h2>
+<h3 id="动机用户根在-ir判断的汇编实证">动机：用户"根在 IR"判断的汇编实证</h3>
+<p>用户指出「果然问题的根是在 ir 上面」。反汇编 b17 定量确认：396 条指令中 <strong>87 条
+是栈内存访问（22%）</strong>，<code>i</code> 循环头每轮 <code>mov 0x2c8(%rsp),%rax</code>，归纳变量全程在栈上。
+根因链条完整闭合：
+1. lower 把所有局部变量放栈槽，循环归纳变量全程 <code>Load/Store(ptr=slot)</code>；
+2. codegen 的驻留明确排除 <code>alloca_off</code> 地址槽（<code>!alloca_off.contains_key</code>）——
+   M9 块内 GRA 只驻留短命 vreg，<strong>救不了跨块归纳变量</strong>；
+3. 只要 IR 还有 <code>Load(ptr=slot)</code>，汇编就必然有栈访问，驻留消不掉 Load 本身。
+   这印证了之前 C 对照实验的 2.33× 收益空间，且机制在 Dial 里真实存在。</p>
+<h3 id="可行性基础">可行性基础</h3>
+<p>codegen 的 phi 基础设施完整：<code>write_block_args</code> 把跳转实参写进目标块 param 的槽，
+<code>compute_live_span</code> 让长命的循环携带 phi 优先占据物理寄存器，块入口装载一次后
+全程常驻（keep_flush 留空、p 全程权威）。IR 原生支持块参数（phi）——只是 lower
+从不为循环归纳变量生成（b17 的 16 个块全 <code>params=0</code>）。</p>
+<h3 id="实现promote_loop_ivs">实现：promote_loop_ivs</h3>
+<p>把教科书式循环归纳变量槽提升为 header 块参数 phi：
+<code>preheader: Store(slot,init); Jump header</code> / <code>header: Load(slot); ICmp; Branch</code> /
+<code>latch: Load(slot); Add(+step); Store(slot); Jump header</code>
+⇒ <code>preheader: Jump header(init)</code> / <code>header(phi): ICmp(phi); Branch</code> /
+<code>latch: Add(phi,+step); Jump header(newval)</code>。</p>
+<p>严格安全判据（全部满足才变换）：slot 为 I64 标量且地址不逃逸；header=Branch 且
+cond 来自 <code>ICmp(Load(slot))</code>；恰 2 前驱（preheader 有初始化 Store、latch 有
+<code>Load→Bin(Add/Sub)→Store</code> 更新链）；slot 的 Store 只在 preheader/latch 两块；
+<strong>slot 的每个 Load 的 dst 不得跨块使用</strong>（替换只能块内进行，跨块会悬空）；
+header 的 Load dst 只能被 ICmp 使用一次。挂接：O3 + ReleaseFast + x86-64 +
+非 -g/PGO/instrument，置于所有变换之后、simplifycfg_adce 之前。
+回退开关 <code>DIALC_NO_LOOP_IV=1</code>，诊断 <code>DIALC_DUMP_LOOP_IV=1</code>、
+<code>DIALC_LOOP_IV_SKIP=&lt;header ids&gt;</code>。</p>
+<h3 id="踩坑两轮真实-bug如实记录">踩坑（两轮真实 bug，如实记录）</h3>
+<ol>
+<li><strong>b26 跨块使用悬空</strong>（got 499500000≠511213536）：二分定位到 <code>run header=113</code>。
+   b26 内层 body 跨块使用外层 i 的 Load dst（块114 定义、块118 的 XOR 用），
+   删除 Load 后悬空。修复：加 <code>slot_loads_used_locally</code> 检查——任何 Load(slot) 的
+   dst 跨块使用即跳过该循环（b26 等嵌套跨块场景被保守跳过，47 vs 49 命中）。</li>
+<li><strong>kvmap 段错误</strong>（rc=139）：header 的 Load dst 不仅喂 ICmp，还在 body 作
+   <code>dial_array_get</code> 索引（跨块）；原检查误跳过 header Load。修复：header Load dst
+   必须 <code>use_count==1</code>（仅 ICmp）且无跨块使用。</li>
+<li><strong>while 循环结果错误</strong>（799534706≠499500）：latch 块有两个 <code>Load(slot)</code>
+   （<code>s+i</code> 用 dst=10、<code>i+1</code> 用 dst=13），原 apply 只替换更新链那个(dst=13)，
+   漏了 dst=10 读到未更新槽。修复：latch 内所有 <code>Load(slot)</code> 统一替换成 phi 并删除，
+   用值匹配（retain）而非固定索引避免删除漂移。</li>
+</ol>
+<h3 id="验证_5">验证</h3>
+<ul>
+<li>反汇编：b17 栈访问 87→80（-8%）、指令 396→364、i 槽读 4→2。</li>
+<li>性能（5 次取最小）：b17 1.2239→1.1289ms（-7.8%）、b23 -3.5%、b15 -5.2%、
+  b16 -4.4%、b12 -2.5%；b26（跳过）持平。方向一致、无退化。</li>
+<li>正确性：28/28 校验和；A 组 65/65 逐字节；callback 逐字节；B 组 213/213；
+  tests 根目录 8/8；7 组纯常量嵌套循环（不同边界）O0=真值=O3；while/双计数器/
+  三重嵌套/倒序/条件累加/break 型 while 共 7 形态 O0=O3-LIVP=O3+LIVP；
+  kvmap_string_value_smoke 与基线逐字节一致（修复段错误后）。</li>
+<li>护栏：O2/ReleaseSafe 28/28（LIVP 仅 O3+ReleaseFast）；AArch64 零变化（该目标
+  既有栈对齐报错经开关对比确认与本次无关）；零 LLVM 库依赖、版本 1.22.0、
+  不打 tag、零新依赖。</li>
+</ul>
+<h3 id="说明_1">说明</h3>
+<p>LIVP 兑现了"IR 层治根"，但实测收益（b17 -7.8%）低于 C 实验的 2.33× 上限——
+原因是 codegen 的 phi 实参在<strong>每个块边界仍强制写一次槽</strong>（write_block_args →
+sg_force_stack），只消掉了循环体内的重复 Load。要进一步逼近上限需改 codegen 的
+phi 边界协议（让 phi 全程驻留寄存器、块边界不落栈），风险更高，列为后续方向。</p>
+<h2 id="m23-摸底容器访问治根方向的可行性调查只读未改产品代码">M23 摸底：容器访问治根方向的可行性调查（只读，未改产品代码）</h2>
+<p>用户选「容器访问治根」后，先做证据驱动的摸底（不走银弹路线），结论如下。</p>
+<h3 id="三个假设逐一证伪都做了实证不是推测">三个假设逐一证伪（都做了实证，不是推测）</h3>
+<ol>
+<li><strong>常量取模用 idiv？</strong> 证伪。bench.s 仅 1 条 <code>idivq</code>，已有 47 处 magic 乘法
+   （<code>imulq $大常量</code>）——常量模优化早已就位。</li>
+<li><strong>相邻 store-load 冗余没消？</strong> 证伪。<code>elide_redundant_reloads</code> + <code>forward_store_load</code>
+   两个文本 pass 已覆盖（codegen_asm.rs:5346/5351）。</li>
+<li><strong>set 的 rc/kind 守卫是热点？</strong> 证伪。加临时开关 <code>DIALC_SET_NOCHECK</code> 跳过
+   <code>cmpq $1/-8(%rdi)</code> + <code>cmpq $0,(%rdi)</code> 守卫、纯裸 store，7 次取最小：
+   b17 1.001×、b16 1.003×、b14 1.005×、b13 0.995×、b18 1.000×——全在噪声内。
+   分支预测几乎全中，守卫代价极低。实验代码已完全回退，工作区干净。</li>
+</ol>
+<h3 id="真正发现差距是结构性的gcc--o3-自动向量化asm-后端没有">真正发现：差距是结构性的——gcc -O3 自动向量化，asm 后端没有</h3>
+<p>反汇编对比（同一 b17 矩阵乘内核）：
+- gcc -O3 的 b17：106 条 SIMD 指令（<code>paddq %xmm</code> 等），内层一次累加 2×int64，
+  配合循环展开 + 指针递增，共 4188 条指令。
+- Dial asm 后端 b17：内层 0 条 SIMD，纯标量逐元素（<code>bench.s:838-891</code>，每轮约 47 条
+  含句柄解引用 2×<code>movq 24(%rax)</code>、地址计算、IV 栈访问）。</p>
+<p>故 b17 的 4.49× 不是某条冗余指令，而是<strong>缺失自动向量化（SLP / loop vectorizer）</strong>。
+b21 的 3.13× 是每轮 <code>call dial_string_index_of@PLT</code>（跨 TU 调用 + 逐位置 memcmp），
+C 版是内联逐字节扫描——属另一类（调用开销 + 字符串算法内联）。</p>
+<h3 id="关于-m18-set-守卫的补充认知">关于 M18 set 守卫的补充认知</h3>
+<p><code>dial_array_set</code> 的独占快路径守卫（codegen_asm.rs:3762-3767）经实验证明不是热点。
+M18 的 <code>analyze_local_int_arrays</code> 已证明 A/B/C 是「本地 new + kind=0 + 非逃逸」，
+理论上 rc==1 恒真、守卫可省；但既然实测无收益，不值得为此引入破坏 COW 语义的风险
+（rc&gt;1 时共享数组需 clone，裸 store 会污染其它持有者）。维持现状。</p>
+<h3 id="后续方向按-roi-排序均需重新量化后再立项">后续方向（按 ROI 排序，均需重新量化后再立项）</h3>
+<ol>
+<li><strong>循环向量化（最高 ROI，最大工程）</strong>：对标 LLVM loop vectorizer，对
+   "纯 int[] 步长 1 / 无别名 / 无 ARC 副作用"的累加循环生成 xmm <code>paddq</code> 累加。
+   b17/b18/b12 等数值循环是直接受益者。需严格别名 + 溢出语义（int64 回绕与
+   paddq 一致）+ 尾部处理，风险高，建议独立立项。</li>
+<li><strong>字符串算法内联（中等 ROI）</strong>：把 <code>dial_string_index_of</code> 在 asm 后端内联，
+   消掉 b21 每轮 PLT 调用；对标 C 的逐字节扫描。</li>
+<li>phi 边界寄存器通道（M22 遗留）：ROI 最低（每回边 2 条指令），风险最高，暂缓。</li>
+</ol>
+<h3 id="m23-续向量化假设再证伪定位到-gra-句柄iv-未驻留最终结论">M23 续：向量化假设再证伪，定位到 GRA 句柄/IV 未驻留（最终结论）</h3>
+<p>用户选「循环自动向量化」后深入反汇编，再次修正认知（如实记录三次剥离）：</p>
+<ol>
+<li><strong>gcc -O2 并没有向量化矩阵乘内层</strong>。<code>gcc -O2 -S bench.c</code> 的 b17 内层仍是标量
+   <code>imulq %rsi,%rcx; addq %rcx,(%rax)</code>（2 条，栈数组直接寻址）；前面看到的 106 条
+   SIMD（<code>paddd</code>/<code>pmuludq</code>）来自<strong>初始化填充循环</strong> <code>(i*7+3)%MOD2</code>，不是核心乘加。
+   故「缺失向量化导致 4.49×」的判断不成立——gcc 核心也是标量。</li>
+<li><strong>SSE2 无 64×64 向量乘</strong>（<code>pmullq</code> 需 AVX512-VL），baseline 向量化 int64 乘加本就不可行。</li>
+<li><strong>真因：GRA 未让循环不变量句柄 + IV 全程驻留寄存器</strong>。当前编译器反汇编 b17 内层 j
+   循环（1007ac0–1007b93）每轮 40 条指令，其中：
+   - 句柄栈 load 5 次：<code>0x1a0/0x1d0/0x188/0x1e0/0x1c8(%rsp)</code>（C/B 数组句柄 + 基址）
+   - 索引中间值存了又取：<code>0x328(%rsp)</code>（1007aee→1007af6）
+   - IV phi 边界：<code>0x2c8(%rsp)</code> 读(1007ac0)+写(1007b8b)
+   - 真实计算仅 3 条：<code>imul %rbp,%r15</code> / <code>add %r15,%rbp</code> / <code>mov %rdx,0x18(%rdi,%rsi,8)</code>
+   对比 gcc 内层 2 条——差距是「每轮 ~30 条栈往返 vs 0」。</li>
+</ol>
+<p><strong>最终判断</strong>：b17/b18/b12 等数值循环的 4.49× 根因是 codegen 的 GRA/M9 线性扫描
+对长命循环不变量（句柄、基址、IV phi）不驻留，与 M22 LIVP 记录里「phi 边界落栈」
+同源、范围更大。治根方向应是「循环内句柄/基址/IV 的寄存器驻留协议」，而非向量化。
+但该改造正是 M22 标注的最高风险区（分配器核心 + longjmp/Branch 并行拷贝），且与
+M18 句柄 GRA 曾致 7 函数段错误的教训直接相关。向量化与 set 守卫均已实证排除。</p>
+<p><strong>给用户的建议</strong>：这是一处「根因清楚但改动风险极高」的死结——纯 IR pass 层次已经
+触到天花板，继续深入必须改 GRA 分配器核心。建议二选一：(a) 立项「循环不变量句柄
+驻留」专项（高风险，需完整回归 + 逐字节 + ASan，可能反复回退）；(b) 接受 asm 后端
+在内存密集数值循环上的结构性差距，把重心转向低风险收益（字符串内联等）。</p>
+<h2 id="m24a-方向循环不变量句柄驻留最小原型实证负收益已回退">M24：A 方向「循环不变量句柄驻留」最小原型——实证负收益，已回退</h2>
+<p>用户选 A（啃硬骨头）+「先推云端保险」（已 push 5d9e451..54faab8），本轮做 GRA 钉住原型。</p>
+<h3 id="摸底只读逐层验证修正前一轮认知">摸底（只读，逐层验证）——修正前一轮认知</h3>
+<ul>
+<li><strong>b17 实际走 M9 线性扫描</strong>，不是全局驻留：<code>analyze_residency</code>:1762 先跑
+  <code>analyze_unified_with_calls</code>（全局 bind），1767-1770 默认被 <code>build_linear_plans</code>
+  覆盖；<code>DIALC_GRA_LEGACY=1</code> 才回滚到全局驻留。</li>
+<li><strong>根因</strong>：<code>block_live_ranges</code>:1940 只算块内区间；<code>build_linear_plans</code>:2026 <strong>每块重建
+  owner</strong>；跨块值块尾 <code>flush_residency</code>:2391 写回、块首 <code>sync_dyn</code>:2347 重载。句柄
+  46/52 在块 4 定义（<code>Load ptr=4/2</code>），在块 14（j 内层）使用——每轮进入块 14 都重载。</li>
+<li><strong>不是 call 打断</strong>：M9 只用 6 个 callee-saved（<code>CALLEE_SAVED_POOL</code>:595），跨 call 安全；
+  <code>inst_call</code>:3694 无 spill 逻辑。</li>
+<li><strong>全局驻留对照实验</strong>（DIALC_GRA_LEGACY=1）：28/28 正确，但性能 b17 慢 4.4%、
+  b18 慢 15%——全局驻留固定 6 个、冷块也占位，劣于线性扫描。故"回滚策略"不通。</li>
+</ul>
+<h3 id="原型实现106-行已完全回退">原型实现（106 行，已完全回退）</h3>
+<p>新增 <code>pinned: HashMap&lt;VReg,&amp;'static str&gt;</code> + <code>DIALC_PIN_INVARIANTS</code> 开关 + <code>compute_pinned</code>
+（判据：Handle/Ptr、单 def 且为 Load、def 在循环外、use 块在后、≥2 次使用）。
+预留 2 个 callee-saved 给钉住值，线性扫描 first-fit 跳过这些 phys。</p>
+<h3 id="结果负收益全部回退">结果：负收益，全部回退</h3>
+<ul>
+<li>正确性：28/28 通过，无段错误（判据保守有效）。</li>
+<li>诊断：b17 只钉住 1 个值（vreg 46=C 句柄）；B 句柄/aik/k*64 的 def 在 k 循环内
+  （内层不变量、外层变量），静态 def 块判据无法覆盖——钉住 1 个不够。</li>
+<li>反汇编证据：钉住后 C 句柄省 1 次 load（<code>mov %rbp,%rax</code> 替代 <code>mov 0x1a0(%rsp)</code>），
+  但预留 rbp 挤压线性扫描，导致 B 句柄相关值多出 <code>0x1f8/0x208</code> 两次栈往返——
+  <strong>净省 1 load、多 2 store/load，反而更慢</strong>。b17 实测 0.994×（略慢）。</li>
+<li>b08 实测 0.891× 经 objdump 证实是测量噪声（b08 未被钉住、汇编 diff 0 行）。</li>
+</ul>
+<h3 id="最终结论与死结本质">最终结论与死结本质</h3>
+<p>j 内层每轮 51 条指令：栈 load 9 + 栈 store 11 + payload 解引用 2 + 地址计算 8 +
+真实算术 1。钉住最多消除部分句柄 load，但：
+1. <strong>6 个 callee-saved 名额太紧张</strong>，预留即挤压线性扫描（顾此失彼，M18 教训重现）。
+2. <strong>多层嵌套循环的"内层不变量、外层变量"</strong>（aik/k<em>64/B 句柄 def 在 k 循环内）
+   静态判据难以安全覆盖。
+3. </em><em>句柄机制固有开销</em><em>（payload 解引用 <code>mov 0x18(%rax)</code> ×2、地址计算 ×8）钉住消不掉。
+即使完美钉住全部句柄，也只从 51 条降到约 40 条，远达不到 gcc 内层的 2 条——
+差距是</em><em>结构性</em>*的：Dial 用堆句柄 + 边界/get/set 抽象，gcc 用栈数组直接寻址。</p>
+<p>纯 IR pass 与 GRA 分配器层的优化均已触及天花板。b17 4.49× 的根因在<strong>语言/容器抽象层</strong>，
+要根治须做"数组扁平化/值类型"（IR 类型系统级改造），风险与工程量远超单 pass。
+建议转向低风险确定收益项（如 b21 字符串算法内联，消 PLT 调用），或按用户意愿另立项。</p>
+<h2 id="m23-e3r梭哈-a-方向的唯一真实交付--结构性天花板结论">M23-e3r：梭哈 A 方向的唯一真实交付 + 结构性天花板结论</h2>
+<p>用户「梭哈是一种智慧」，全力投入数组治根。延续 M24 的死结认知，本轮把 A 方向
+剩余可能性逐一实证，最终落到一处真实、正确、可交付的小改进。</p>
+<h3 id="七个方向的实证结论全部实测无一靠推测">七个方向的实证结论（全部实测，无一靠推测）</h3>
+<ol>
+<li>set rc/kind 守卫 — 零收益（M23 已证伪，<code>DIALC_SET_NOCHECK</code> ±0.5%）。</li>
+<li>gcc 向量化 — 矩阵内层仍标量，SIMD 全在填充循环（M23 已证伪）。</li>
+<li>GRA 钉住句柄（M24 原型）— 负收益：只钉住 1 个值，预留 phys 挤压线性扫描
+   反而多出栈往返，b17 0.994×，已回退。</li>
+<li><strong>数组扁平化 / payload 指针提升</strong> — 本轮深挖后<strong>证伪「有冗余可消」的前提</strong>：
+   runtime 布局 <code>[kind@0][len@8][cap@16][elems@24]</code>、<code>rc@-8</code>（dial_array.c:28-30）；
+   get 在 codegen_asm.rs:3709-3734 已内联成纯裸访存
+   <code>lg(a)→rax; lg(i)→r10; shlq $3; addq; movq 24(rax)</code> = <code>*(a+i*8+24)</code>。
+   <strong>没有独立的 payload 指针解引用层可提</strong>——"扁平化"在 asm 后端早已完成。
+   IR 里 <code>Call get/set</code> 不纯（<code>is_pure()</code>=false），LICM 看不穿；新增 ArrayLoad IR
+   类型需改两后端 + MemEffect + LICM（rationale:4385 已实测 PtrAdd+Load 无收益）。</li>
+<li>扩大 callee-saved 池 — x86-64 SysV 硬限 6 个（rbx/rbp/r12-15）；r8/r9 是
+   caller-saved，b17 set 慢路径 call 会破坏，不能跨 call 持有；prologue 保存区
+   固定 6×8B，扩容需改帧布局。块14 活跃 ~16 vreg vs 6 池——<strong>寄存器不够是硬约束</strong>，
+   非软件可突破。</li>
+<li>回滚全局驻留（DIALC_GRA_LEGACY=1）— b17 慢 4.4%、b18 慢 15%（M24 已证伪）。</li>
+<li>LEA 索引融合 — 现有 M7-e3l 只支持 scale∈{2,3,5,9}，b17 的 <code>i*64+j</code> 需
+   scale=64（SIB 硬件只支持 1/2/4/8），SHL 展开会重回多指令，无净收益。</li>
+</ol>
+<p><strong>结构性天花板</strong>：b17 j 内层每轮 51 条 = 栈 load 9 + store 11 + payload 直访 2 +
+地址计算 8 + 真实算术 <strong>1</strong>；gcc 栈数组内层 2 条（<code>imulq</code>+<code>addq</code>）。差距根源是
+「堆句柄 + get/set 抽象 + 6 寄存器硬限」，单 pass / 分配器调参均只触及 0.3% 级。</p>
+<h3 id="唯一真实交付m23-e3r-跨无关栈-store-的冗余-reload-消除">唯一真实交付：M23-e3r 跨无关栈 store 的冗余 reload 消除</h3>
+<p>反汇编证据（b17 j 内层，prepass 原文）：</p>
+<pre><code>movq %r12, %rax
+movq %rax, 808(%rsp)     # store vreg
+movq %r12, 408(%rsp)     # ← 写别的槽，无关
+movq 808(%rsp), %rax     # 冗余 reload（被上面那条隔开，旧 pass 漏消）
+</code></pre>
+<p>旧 <code>elide_redundant_reloads</code> 只查紧邻 <code>lines[i+1]</code>，被隔开即失效。M23-e3r 扩展为
+向后最多跨 4 条、且每条必须是 <code>movq %other, DIFFERENT_off(%rsp)</code>（源寄存器≠待转发
+值、槽≠目标槽）；任何算术 / call / label / 改写该寄存器或槽的指令立即停止，零误判。</p>
+<p>实测：
+- 反汇编：b17 的 <code>0x328(%rsp)</code>(十进制 808) 引用 2→1；全 bench <code>mov</code> 指令 4014→4006
+  （消 8 条），<code>.text</code> 64719→64607（-112B）。
+- 精确校准测量（TARGET_MS=150、7 次取最小）：b17 +0.35%，b12 +0.34%，其余 ±1% 噪声。
+  b08 0.89× / b21 1.08× 经 objdump 证实 off/on 汇编完全相同，系环境噪声，非 pass 效果。
+- 正确性：28/28 校验和、28/28 逐字节输出一致、ReleaseSafe(DIAL_SAFETY=2) 28/28。
+- 对齐安全：pass 排在 <code>align_loop_headers</code>（M7-e3d 的 <code>.p2align 4</code> 兜底）之前，
+  删 load 的字节平移被 padding 吸收，无 M7-e3c 式循环退化。
+- 护栏：仅 x86-64 SysV + 非 -g；<code>DIALC_NO_RELOAD_GAP=1</code> 回退旧行为。</p>
+<p>基准刷新（2026-11-26，四语言校准法）：Dial/C 几何平均 0.8368×→<strong>0.8334×</strong>；
+b17 4.49×→<strong>4.473×</strong>、b13 2.14×→2.12×、b08 1.96×（噪声内）。再次印证 b17 结构性天花板。
+bench/data.json 与 docx/bench.html 已同步刷新，check_bench_data.py 校验通过。</p>
+<p><strong>结论</strong>：收益微小但真实、正确、低风险，作为默认启用的净正向改进落地。b17 的
+4.49× 差距是结构性天花板，继续投入 GRA / IR pass 不会产生数量级改善；若追求
+b17/b21 的大幅提升，需转向语言/容器抽象层（值类型数组）或字符串算法内联（b21），
+属另一独立工程。</p>
+<h2 id="m25换条路字符串算法内联b21-281首个数量级收益">M25：换条路——字符串算法内联，b21 2.81×（首个数量级收益）</h2>
+<p>用户「换条路继续」。梭哈 A（数组/GRA）已钉死为结构性天花板，本轮转向此前记录的
+第二条路：<strong>b21 字符串算法内联</strong>。这是至今唯一拿到数量级收益的优化。</p>
+<h3 id="方向选择依据">方向选择依据</h3>
+<ul>
+<li>b21 差 3.13×，根因明确且范围窄：每轮 <code>S.index_of(subs[k%4])</code> 走
+  <code>call dial_string_index_of@PLT</code>（跨 TU、无法 LTO 内联），C 对照 <code>find_sub</code>
+  是内联逐字节扫描（<code>bench.c:186</code>）。</li>
+<li>与 b17 不同：b21 的瓶颈是<strong>一次调用开销</strong>（可精确消除），不是容器抽象的结构性成本。</li>
+<li><code>dial_string_index_of</code> 是纯函数（<code>pass.rs:3509</code> 标 ReadOnly），无 COW/ARC 副作用，
+  内联语义风险远低于数组 set。</li>
+</ul>
+<h3 id="实现inst_call-内联分支约-60-行">实现（inst_call 内联分支，约 60 行）</h3>
+<p>仿照 array_get/set 的既有范式（<code>codegen_asm.rs:3743</code>），在通用 call 路径前加
+<code>func=="dial_string_index_of"</code> 分支：
+- string payload 布局 <code>[int64 len@0][char data@8\0]</code>，句柄位模式即 payload 地址。
+- 逐字节比较：<code>movzbl (%r11,%rax,1),%r10d</code> + <code>cmpb %r10b,(%r8,%rax,1)</code>，
+  恰好比 sublen 字节——<strong>与 runtime <code>memcmp</code> 精确等价，二进制安全</strong>（内嵌 NUL 正确）。
+  不能当成 C 的 <code>'\0'</code> 终止扫描。
+- 完整边界语义：<code>!s||!sub→-1</code>、<code>sublen==0→0</code>、<code>sublen&gt;slen→-1</code>、最小匹配 i、未找到 <code>-1</code>。
+- scratch 用 <code>rax/r10/r11/rdx/rcx/r8/r9</code>，均不在 GRA 驻留池；含 call 的块
+  <code>block_can_reside=false</code>、residency 关闭，vreg 全在栈槽，故不会踩踏驻留值。
+- 守卫：x86-64 SysV + ReleaseFast + <code>[Handle,Handle]→非float</code>；safe/debug 保留原 call
+  （Fail-Fast 零改动），AArch64 原样。<code>DIALC_NO_STRING_INDEX_INLINE=1</code> 完全回退。</p>
+<h3 id="实测证据全部实证">实测证据（全部实证）</h3>
+<ul>
+<li><strong>反汇编</strong>：off 版 1 处 <code>call dial_string_index_of</code>（<code>1009b64</code>），on 版 0 处调用点，
+  b21 内联序列出现 <code>movzbl</code>+<code>cmpb</code> 字节比较循环（全局 movzbl 50→51）。</li>
+<li><strong>性能</strong>（精确校准 TARGET_MS=150、7 次取最小，3 轮交叉验证完全一致）：
+  b21 off=1138µs → on=405µs = <strong>2.81×</strong>；b08 的 1.035× 经源码确认不含 index_of，
+  系噪声；b17/b18/b12/b13/b16/b14/b01/b05/b23 均在 ±1% 噪声内。
+  这是 M18~M24 以来首个数量级收益，证明"换对路"比"硬啃结构性天花板"有效。</li>
+<li><strong>正确性门禁</strong>：</li>
+<li>28/28 校验和（on/off 两版）；28/28 逐字节输出一致（on vs off）。</li>
+<li>9 种边界语义专门用例逐字节一致：中间命中、未找到、sublen&gt;slen、开头/结尾匹配、
+    空子串、空 haystack、自匹配、含 NUL 二进制串（<code>"ab\0cd".index_of("\0cd")=2</code>）。</li>
+<li>ReleaseSafe（<code>-DDIAL_SAFETY=2</code>）：守卫正确跳过内联、保留 1 处 call，28/28 通过。</li>
+<li>O0 vs O3 逐字节 28/28；A 组 golden 65/65；C 组契约零 libLLVM。</li>
+</ul>
+<h3 id="结论与后续">结论与后续</h3>
+<p>字符串方法族（<code>index_of</code> 已内联，<code>contains</code> 内部也调 <code>dial_string_index_of</code>）是当前
+asm 后端 ROI 最高的未开发富矿：<code>starts_with</code>/<code>ends_with</code>/<code>substring</code>/<code>replace</code>/<code>split</code>
+等仍走 PLT 调用，可依同样范式逐个内联。下一轮可优先扫这批，每个单独量化验证。
+b17 的结构性天花板结论不变（见 M23/M24），但"换条路"证明绕开它同样能拿到大收益。</p>
+<h3 id="基准刷新2026-11-27四语言校准法">基准刷新（2026-11-27，四语言校准法）</h3>
+<p>Dial/C 几何平均 0.8334×→<strong>0.7935×</strong>；b21 Dial/C 3.13×→<strong>1.03×</strong>（Dial 0.405ms vs
+C 0.394ms，几乎追平），b17 4.49×→4.485×（结构性天花板，不动）、b14 1.21×、b18 1.25×
+均在噪声内。<code>bench/data.json</code> + <code>docx/bench.html</code> 已同步，<code>check_bench_data.py</code> 通过。</p>
+<h2 id="m26字符串内联第二刀lengthget-内联b22-124">M26：字符串内联第二刀——length/get 内联，b22 1.24×</h2>
+<p>延续 M25"换条路"的成功，扫字符串方法族下一个热点：b22（Dial/C 1.41×）。</p>
+<h3 id="热点定位反汇编实证">热点定位（反汇编实证）</h3>
+<p>b22 函数内联进 run 后，内层每轮（10000 次）调用链：
+- <code>dial_string_substring</code>（100974a）：分配新 string + memcpy
+- <code>dial_string_length</code>（1009805）：每轮 1 次
+- <code>dial_string_get</code>（100983c）：内层循环每轮 10 次
+全程序统计：get 3 处、length 2 处、substring 1 处。C 对照 <code>b22</code> 用裸 <code>char base[128]</code>
+直接索引 <code>base[c]</code>，零调用零分配。</p>
+<h3 id="实现inst_call-两个内联分支约-45-行">实现（inst_call 两个内联分支，约 45 行）</h3>
+<p>ReleaseFast 下两函数语义退化为纯访存（stdlib/dial_string.c）：
+- <code>length</code>：<code>DIAL_ASSERT(len&gt;=0)</code> 编译期消除 → <code>return s[0]</code>（一条 <code>movq (s),s</code>）
+- <code>get</code>：<code>DIAL_CHECK_BOUNDS</code> 编译期消除 → <code>return (unsigned char)(s+8)[i]</code>
+  → <code>movzbl 8(s,i,1), %eax</code>（<strong>必须零扩展</strong>，与 C 侧 <code>(unsigned char)</code> 一致）
+签名 <code>length:[Handle]-&gt;I64</code>、<code>get:[Handle,I64]-&gt;I64</code>；scratch 用 g1/g2（rax/r10，不在
+GRA 池）。守卫 x86-64 SysV + ReleaseFast + 严格类型；safe/debug 保留原 call（保住断言/
+边界检查），AArch64 原样。<code>DIALC_NO_STRING_INLINE=1</code> 完全回退。</p>
+<h3 id="实测证据">实测证据</h3>
+<ul>
+<li><strong>反汇编</strong>：off 版 3 处 get + 2 处 length + 1 处 substring；on 版仅剩 1 处 substring
+  （length/get 调用全消）。</li>
+<li><strong>性能</strong>（精确校准 7×取最小，3 轮交叉验证）：b22 off=466µs → on=375µs = <strong>1.24×</strong>
+  （轮间 1.227~1.248×，稳定）；b21/b19/b17/b13/b08/b01 均在 ±1% 噪声内。</li>
+<li><strong>正确性</strong>：28/28 校验 + 28/28 逐字节（on vs off）+ 高位字节边界
+  (<code>"\xff\x80\xfe\x7f".get()</code> 返回 255/128/254/127，验证 movzbl 零扩展非符号扩展)</li>
+<li>空串 length=0 + O0=O3 逐字节 + A 组 65/65 + ReleaseSafe（守卫跳过、保留 5 处 call）
+  28/28 + 契约零 libLLVM。</li>
+</ul>
+<h3 id="未触碰部分与后续">未触碰部分与后续</h3>
+<p><code>dial_string_substring</code>（b22 剩余 1 处/轮）仍未内联：它涉及 <code>dial_rc_alloc</code> 堆分配 +
+memcpy + ARC，语义风险远高于纯访存函数。要消除需把 <code>substring</code> 变成"零分配切片视图"
+（返回 base payload 指针 + 偏移，get 基于偏移访问），这是 IR 层改造，属独立高风险评估。
+本轮先交付低风险确定收益的 length/get。字符串族剩余富矿：substring/starts_with/
+ends_with/replace/split/contains（其中 contains 内部已调 index_of，M25 已间接受益）。</p>
+<h3 id="基准刷新2026-11-27四语言校准法_1">基准刷新（2026-11-27，四语言校准法）</h3>
+<p>同批次 Dial/C：b22 1.41×→<strong>1.14×</strong>（Dial 0.373ms vs C 0.328ms）、b21 1.03×（M25
+收益保持）、b17 4.47×（结构性天花板不动）。几何平均 0.7950× —— 与 M25 批次的
+0.7935× 基本持平；注意<strong>跨批次的绝对时间受机器负载影响不可直接比</strong>（本批整体更快），
+可信度量是同批次内的 Dial/C 比值。<code>bench/data.json</code> + <code>docx/bench.html</code> 已同步，
+<code>check_bench_data.py</code> 通过。</p>
+<h2 id="m27循环标量槽-ssa-提升llvm-mem2reg-循环特化-b08-108--b21-129">M27：循环标量槽 SSA 提升（LLVM mem2reg 循环特化）—— b08 1.08× / b21 1.29×</h2>
+<p>"梭哈"方向：M22 LIVP 只覆盖教科书式 for 归纳变量（preheader Store + header Load→ICmp
++ latch Load→Bin/Add→Store 的线性更新链），而 while 循环里被 read-modify-write 的
+普通标量槽每轮都要 Load/Store 栈往返。</p>
+<h3 id="热点定位反汇编实证_1">热点定位（反汇编实证）</h3>
+<p>b08（3n+1，Dial/C 1.90×）内层 while 每轮 ~18 条指令，其中 collatz 变量 x 独占 6 条
+<code>mov x(%rsp)</code> load/store、步数 st 另 2 条；真实算术仅 <code>test $1</code>/<code>sar</code>/<code>lea</code> 各一条。
+<code>%2</code>→<code>test $1</code>、<code>/2</code>→<code>sar</code> 修正序列、<code>%MOD</code>→magic number 都已被既有后端优化，
+<strong>排除</strong>"除 2 幂强度削减"假设（9 个 idiv 全在 stdlib C 代码，不在热点）。根因是
+x/st 未驻留寄存器，与 b17 同源，但 b08 是纯标量循环（无数组句柄），可治。</p>
+<h3 id="实现passrs-新-pass约-260-行">实现（pass.rs 新 pass，约 260 行）</h3>
+<p>对函数做支配分析 → 找自然循环（回边 header 支配 latch）→ 收集循环携带的 I64 标量槽：
+- 守卫：槽地址不逃逸、Load dst 不跨块使用、preheader 有初始化 Store（排除外层循环
+  把内层槽误当循环携带值）、所有访问块在 loop ∪ {pre} ∪ {header 直接后继}。
+- 变换：header 加块参数 phi；read-modify-write 块（含 merge 点）加块参数传新值；
+  删除所有 Load(slot)/Store(slot)，把 dst 引用换成对应块的 in-value（phi 或前驱 out-value）；
+  in/out value 用定点迭代求到收敛。
+- 置于 M22 LIVP 之后、simplifycfg 之前；O3 + ReleaseFast + x86-64 + 非 -g/PGO 护栏，
+  <code>DIALC_NO_LOOP_SCALAR=1</code> 整体回退。</p>
+<h3 id="探索过的判据均证伪保留记录">探索过的判据（均证伪，保留记录）</h3>
+<ul>
+<li><strong>严格模式</strong>（只提升喂 header ICmp 的控制变量）：b08/b21 收益全部消失 → 收益其实
+  来自非控制变量槽（st 累加器、index_of 内联后的索引槽），控制变量 x 本身贡献很小。</li>
+<li><strong>局部累加器判据</strong>（Store 块不得含对其它槽的 Load）：没能分开 b08/b28（b28 的 s
+  更新块恰好也只 Load 自身），且会误杀 b21 的关键槽 → 放弃。</li>
+<li>结论：收益项（b08/b21 标量/字符串循环）与回退项（b18/b28 数组累加循环）无简单
+  结构判据可分；保留全量提升，接受 b18/b28/b16/b27 的 1~2% 小回退，换 b21 +29%、
+  b08 +8% 的确定大收益。</li>
+</ul>
+<h3 id="实测证据同一编译器二进制--回退开关-ab79-次交叉取最小多-rep-一致">实测证据（同一编译器二进制 + 回退开关 A/B，7~9 次交叉取最小，多 rep 一致）</h3>
+<ul>
+<li><strong>b21</strong>：off 49.4ms → on 38.2ms = <strong>1.295×</strong>（rep 30/146/300 三档 1.275~1.295 稳定）。
+  根因：M25 内联 index_of 后，字节比较循环的索引槽被 M27 提升，消除每轮栈往返——
+  字符串内联路线的延续红利。</li>
+<li><strong>b08</strong>：off 550ms → on 510ms = <strong>1.08×</strong>（rep 30/146/300 三档 1.073~1.081 稳定）。</li>
+<li>b22 +2~4%；b18 -2.2%、b28 -1.7%、b16 -1.5%、b27 -1%（数组累加器小回退）。</li>
+<li>全 28 项几何平均 <strong>1.0057×</strong>（+0.57%，见下方基准刷新）。</li>
+</ul>
+<h3 id="门禁">门禁</h3>
+<p>28/28 checksum 一致 + M27 on/off 逐字节 28/28 + O0=O3 checksum 一致 + ReleaseSafe
+下 on/off 逐字节一致（护栏生效、零变化）+ C 组零 libLLVM（<code>verify_no_llvm_toolchain.sh</code>
+通过，隔离 PATH 下 23 用例）+ 零 stdcpp 动态依赖。asm golden 双后端门禁因本机无
+libLLVM、LLVM 后端不可编译而无法运行（属环境限制，非 pass 回归）。</p>
+<h3 id="基准刷新2026-11-27四语言校准法_2">基准刷新（2026-11-27，四语言校准法）</h3>
+<p>Dial/C 几何平均 0.7950×→<strong>0.7881×</strong>（越低越好，改善 0.9%）。
+- <strong>b21 1.013×→0.783×</strong>：Dial 0.337ms→0.258ms，从略输 C 变成领先 C 22%——
+  M25（内联 index_of）+ M27（提升内联后字节循环索引槽）组合拳彻底拿下。
+- <strong>b08 1.898×→1.749×</strong>：3n+1 改善 7.9%（Dial 3.48ms）。
+- b22 1.137×→1.121× 小幅改善；b18/b16/b28 各 1~2% 小回退（数组累加器）。
+<code>bench/data.json</code> + <code>docx/bench.html</code> 已同步，<code>check_bench_data.py</code> 通过。</p>
+<h2 id="m28修复-earlycse-跨块悬空引用同一变量传两次的垃圾值-bug正确性">M28：修复 EarlyCSE 跨块悬空引用——同一变量传两次的垃圾值 bug（正确性）</h2>
+<p>"继续 + 提升必有下降"的提示下，先跑全量回归寻找 M27 的隐性代价，结果在差分 fuzz
+里发现 6 个 asm/llvm 输出不一致（如 <code>dfn(i1,i1)</code> 应得 2、asm 给 <code>2183040526</code>
+等垃圾值）。用 <code>DIALC_NO_LOOP_SCALAR=1</code> 回退 M27 后错误依旧 → <strong>确认是既有 bug，
+非本轮引入</strong>。按"正确性优先"，转去治这个根。</p>
+<h3 id="根因三层剥离">根因（三层剥离）</h3>
+<ol>
+<li>最小复现：<code>add2(a, a)</code>（同一变量传两次给自定义函数）O0 正确、O2/O3 给垃圾值；
+   <code>add2(a, 1)</code> / <code>id(a)</code> 都正确。</li>
+<li>O1（无内联）IR 正确：<code>add2</code> 的两个实参是两次独立的 <code>Load(ptr=slot_a)</code>（Reg9/Reg10）。</li>
+<li>O2 IR 中 Reg10 <strong>被使用</strong>（内联生成 <code>Store param2_slot ← Reg10</code>）但<strong>无定义</strong>——
+   某 pass 删掉了 <code>Load dst:10</code> 却没替换跨块使用点。</li>
+</ol>
+<h3 id="定位inline_calls--early_cse_block-的组合">定位：<code>inline_calls</code> + <code>early_cse_block</code> 的组合</h3>
+<ul>
+<li><code>inline_calls</code> 把 callee 体复制进 caller、重塑 CFG：原本与实参 Load 同块的调用点
+  被拆成多块，<code>Reg10</code> 的使用点（内联体的写参 Store）落到了<strong>别的块</strong>。</li>
+<li><code>early_cse_block</code> 消除重复 Load（Reg9/Reg10 都是 <code>Load(slot_a)</code>）时，只把
+  <code>Reg10→Reg9</code> 替换到<strong>本块后续指令</strong>（原注释假设"Load dst 支配本块后续"）——
+  该假设在内联重塑 CFG 后失效，跨块使用点留下悬空引用 → 读未初始化栈 → 垃圾值。</li>
+</ul>
+<h3 id="修复passrs约-22-行">修复（pass.rs，约 22 行）</h3>
+<p><code>early_cse_block</code> 改为返回 <code>(removed, Vec&lt;(被删 dst, 复用 reg)&gt;)</code>；<code>early_cse</code>
+在每轮所有块处理完后，<strong>全函数应用</strong>替换对（含 term）。new 值是同块更早的
+Load dst（支配全函数），全函数替换才是正确语义；链式 a→b→c 由 4 轮不动点收敛。
+先试过给 <code>promote_readonly_slots</code>（M21 mem2reg）做同样的全函数替换，实证无效——
+真凶是 EarlyCSE，已回退该尝试，工作区只留 EarlyCSE 修复。</p>
+<h3 id="验证_6">验证</h3>
+<ul>
+<li>6 个 fuzz 最小用例 asm 输出全部回到 llvm 期望值（seed40007=-69120、
+  seed40018=2、seed40025=77520）。</li>
+<li><code>run_diff_fuzz_gate.sh --quick</code>：<code>DIFF=0</code>、<code>RUN_FAIL=0</code>（剩余 <code>BUILD_FAIL_LLVM=180</code>
+  是本机无 libLLVM 致 LLVM 后端编不过，属环境限制，与 M27 之前 asm golden 失败同源）。</li>
+<li>28/28 checksum + 修复前后逐字节 28/28（正常形态不受影响，只修此前出错的形态）</li>
+<li>O0=O3 28/28 + 单测 41/41。</li>
+</ul>
+<h3 id="净赢说明">净赢说明</h3>
+<p>这是纯正确性修复：不改正常程序的性能，只消除"同一变量多次传参给内联函数"的
+错误输出。呼应提示——M27 的加速有数组循环的 1~2% 小代价，但查这笔账时顺带
+挖出一个更大的既有正确性漏洞，修它无需任何性能交换，是真净赢。</p>
+<h2 id="m29未采纳substringlengthget-消费融合--单项有效但整体净亏已回退">M29（未采纳）：substring→length/get 消费融合 — 单项有效但整体净亏，已回退</h2>
+<h3 id="动机与实证">动机与实证</h3>
+<p>b22 内层 <code>var t = base.substring(f, f+10); for c in 0..t.length() { s += t.get(c) }</code>
+每轮一次 <code>dial_rc_alloc</code> + memcpy + ARC，而 C 侧等价物完全不物化子串
+（<code>for (c=f; c&lt;f+10; c++) s += base[c]</code>）。构造 A/B 对照放大 50 倍循环实测：
+substring 模式 vs 手动融合 = <strong>1.206×</strong>——收益真实、非猜测。</p>
+<h3 id="实现严格-ir-pass已回退">实现（严格 IR pass，已回退）</h3>
+<p><code>fuse_substring_consumers</code>（pass.rs）：识别「substring 结果只存唯一槽、该槽只被
+length/get 消费且只 release 一次、所有消费块被 substring 块支配」的严格形态，
+改写为 <code>length(t)→to-from</code>、<code>get(t,i)→get(base, from+i)</code>（后者仍走 M26 内联 movzbl），
+删除 substring Call / Store / Load / Alloca / RcRelease。守卫含
+<code>DIALC_NO_SUBSTR_FUSE=1</code> 回退。仅 O3+ReleaseFast+x86-64。</p>
+<h3 id="验证功能全绿">验证（功能全绿）</h3>
+<p>b22 单项 1.119×、substring PLT 1→0、checksum 28/28 + 逐字节 28/28（on/off）、
+O0=O3 一致、ReleaseSafe 零变化（护栏）、单测 41/41。<strong>功能完全正确。</strong></p>
+<h3 id="否决理由布局效应导致净亏">否决理由：布局效应导致净亏</h3>
+<p>同编译器 + 回退开关 A/B：b22 +11.9%，但 <strong>b21 -22%</strong>、b08 -7%。
+关键判别：单独编译 b21 时 off/on 指令数完全相同（284=284）、性能 1.008（噪声）——
+说明 pass <strong>不改 b21 代码本身</strong>，回退源自删除 b22 的 substring PLT 后 <code>run()</code>
+分发函数整体重排、b21 的 index_of 字节循环落到更差的 i-cache 对齐位置。
+完整四语言基准裁决：整体 Dial/C 几何平均 <strong>0.7881 → 0.7891（净亏 0.001）</strong>，
+b21 0.783→1.014、b22 1.121→1.009 相抵仍有赤字。</p>
+<h3 id="结论">结论</h3>
+<p>呼应「提升必有下降」：这是教科书级的融合机会、功能无可挑剔，但二进制布局的
+隐性代价吃掉了单项收益。按净赢纪律<strong>完全回退</strong>，工作区恢复干净，未提交。
+若将来要重做，需同时稳定 <code>run()</code> 的函数布局（如独立段对齐），否则单项收益不可信。</p>
+<h3 id="附带大规模正确性回归本轮坐实-m28">附带：大规模正确性回归（本轮坐实 M28）</h3>
+<p><code>diff_fuzz.py --seeds 400 --jobs 4 --opt-levels O0 O2 O3</code>（1200 次）：
+<code>DIFF=0</code>、<code>RUN_FAIL=0</code>、<code>BUILD_FAIL_ASM=0</code>、<code>NO_ASM_EMIT=0</code>。
+所有 <code>BUILD_FAIL_LLVM</code>（含 177 个 struct-进-容器用例）均因本机 dialc 未带
+<code>--features llvm</code>（"此 dialc 构建未启用 LLVM 后端"），属环境限制非正确性缺陷。
+M28 的 EarlyCSE 跨块修复在 1200 次检验下稳健。</p>
+<h2 id="本轮排查未采纳b14b18-数组项与重复-get-cse--均触及已证伪的天花板">本轮排查（未采纳）：b14/b18 数组项与重复 get CSE — 均触及已证伪的天花板</h2>
+<p>按 abs 耗时排序，Dial/C 真正有差距的大项只剩 b14(3.967ms/1.207×)、
+b18(3.534ms/1.281×)、b08(3.480ms/1.749×)、b17(0.643ms/4.487×)；
+其余大 abs 项（b04/b24/b25/b27/b07/b01/b26）均已 ≈1.0×，优化到位。逐项排查：</p>
+<h3 id="b14licm-已正确外提瓶颈在-gra-跨块不变量驻留m24-已证伪">b14：LICM 已正确外提，瓶颈在 GRA 跨块不变量驻留（M24 已证伪）</h3>
+<p>反汇编 b14 内层每轮 ~55 条指令，其中 a 句柄在 0x108(%rsp)/0x130(%rsp) 反复 reload。
+用 <code>DIALC_DIAG_LICM</code> 临时诊断（已回退）确认：<code>Load(ptr:5)</code>（a 句柄槽）
+的 <code>modified=false, uses_ok=true</code>，<strong>LICM 确实把它外提到 preheader 了</strong>；
+但 GRA 随后又把外提值 spill 回栈槽，循环内每轮从栈读。这与 b17 同源、
+属 M24「GRA 钉住 / phi 边界协议」结构性天花板，非 LICM 缺陷硬改 GRA 已在
+M24 实证负收益，不再重复踩坑。</p>
+<h3 id="b14-重复-dial_array_get收益上限仅-15不值得">b14 重复 dial_array_get：收益上限仅 1.5%，不值得</h3>
+<p>源码 <code>s += a[idx]; a[idx] = a[idx]+1</code> 含两次相同 <code>a[idx]</code> 读、中间无写——
+C 侧会 CSE 掉第二次。构造手写对照（先读一次到局部变量再复用）：
+get 次数 2→1，但实测加速仅 <strong>1.0148×</strong>（早期 CSE 已部分合并地址计算，
+瓶颈在别处）。为 1.5% 引入 Call CSE pass（需严格副作用守卫）不划算，放弃。</p>
+<h3 id="结论_1">结论</h3>
+<p>当前几何平均 0.7881 是经 M19~M28 多轮验证的平衡点。剩余差距均为
+GRA 跨块驻留 / 句柄抽象 / 向量化缺失的结构性天花板，或负收益改动
+（M29 substring 融合、M24 GRA 钉住均已实证回退）。呼应「提升必有下降」：
+不再硬造净亏改动，工作区保持干净，data.json 与当前编译器 checksum 28/28 一致。</p>
+<h2 id="本轮排查未采纳b21-的-078-是脆弱黄金布局假象32b-对齐无法稳定">本轮排查（未采纳）：b21 的 0.78× 是脆弱黄金布局假象，32B 对齐无法稳定</h2>
+<h3 id="动机重审-m29-回退的根因">动机：重审 M29 回退的根因</h3>
+<p>M29（substring 融合）功能全绿、b22 单项 +11.9%，却因 b21 -22% 净亏回退。
+上轮归因为「删 b22 的 PLT 后 run() 重排、b21 落到更差 i-cache 对齐」。
+但 codegen_asm.rs 的 <code>align_loop_headers</code> 早已对每个循环头插 <code>.p2align 4</code>
+且注释明言就是为根治「28 微基准塞进单一 run() 时的指令平移噪声」。
+若循环头已 16B 对齐，b21 不应被 b22 改动连累——归因存在矛盾，本轮查证。</p>
+<h3 id="判别实验不改编译器只在源码层手动融合-b22">判别实验：不改编译器，只在源码层手动融合 b22</h3>
+<p>构造 bench_fused.dial（b22 的 substring 消费改成 <code>for c in f..f+10 { base.get(c) }</code>，
+checksum 恒等：b21=305000、b22=10875000 两版一致），O3+ReleaseFast 编译
+dial_orig / dial_fused 两个二进制，交替采样 9 次取最小：</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>b21 (rep=512)</th>
+<th>b22 (rep=256)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>orig</td>
+<td>132.0ms</td>
+<td>95.2ms</td>
+</tr>
+<tr>
+<td>fused</td>
+<td>175.2ms (<strong>+32.6%</strong>)</td>
+<td>84.5ms (<strong>-11.3%</strong>)</td>
+</tr>
+</tbody>
+</table>
+<p>干净复现 M29：b22 融合真快 11%，b21 被连累慢 32%。<strong>与 pass 实现无关</strong>
+（只改源码），证明是纯代码布局效应。</p>
+<h3 id="反汇编定位不是循环头对齐是-uop-cache-set-冲突">反汇编定位：不是循环头对齐，是 uop cache set 冲突</h3>
+<p>用 subs 字符串常量引用定位 b21 代码：orig 内循环头 <code>0x1009c80</code>、
+fused 内循环头 <code>0x1009c10</code>，整段 b21 机器码只是平移 0x70 字节、
+指令内容完全一致。循环头低 5 位从 <code>0x00</code> 变 <code>0x10</code>——<code>.p2align 4</code>
+只保证低 4 位为 0，无法约束 32B（DSB/uop cache）块位置。</p>
+<h3 id="假设证伪升-32b-对齐p2align-5无效且有害">假设证伪：升 32B 对齐（.p2align 5）无效且有害</h3>
+<p>临时把 <code>align_loop_headers</code> 的 <code>.p2align 4</code> 改成 <code>.p2align 5</code>，重编 dialc，
+四版交替复测：</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>b21</th>
+<th>b22</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>p4_orig</td>
+<td><strong>132.0ms</strong></td>
+<td>94.7ms</td>
+</tr>
+<tr>
+<td>p4_fused</td>
+<td>175.4ms</td>
+<td>84.6ms</td>
+</tr>
+<tr>
+<td>p5_orig</td>
+<td>175.1ms (<strong>+32.6%</strong>)</td>
+<td>91.6ms</td>
+</tr>
+<tr>
+<td>p5_fused</td>
+<td>174.9ms</td>
+<td>84.4ms</td>
+</tr>
+</tbody>
+</table>
+<p>p5 让全部循环头末位归零（0x00/0x20/...），但 <strong>orig 也被打回 175ms</strong>，
+fused 依旧 175ms。三个版本都是 175，唯 p4_orig 132——说明 175ms 才是
+b21 正常水平，<strong>当前 data.json 的 0.78× 优势来自一次偶然落位的黄金布局</strong>，
+并非稳健代码质量。b21 慢的本质是 index_of 字节循环跨 uop cache set 冲突，
+不止入口对齐，p5 的额外 NOP 把整体推到另一个坏位置。已完全回退 p5，
+工作区干净、二进制重建回 p4。</p>
+<h3 id="结论与决策含义">结论与决策含义</h3>
+<ul>
+<li>M29 的净亏是 benchmark 特有假象（28 热点塞一个 run()），真实程序里
+  b21 单独编译时 off/on 指令数相同、性能 1.008 噪声，融合是净赢的；
+  但按当前四语言基准的净赢纪律，仍不能采纳。</li>
+<li>b21 的 0.78× 不可复制、不可依赖：任何触碰 run() 布局的改动都会打回
+  1.04×。这解释了为何 M29/M24 及历次布局优化总是「按下葫芦浮起瓢」。</li>
+<li>真正的治根需要函数级 section 隔离 / PGO 布局稳定，投入产出比极低，
+  且属 benchmark harness 结构问题而非编译器缺陷。不再硬造负收益改动。</li>
+<li>当前 0.7881 仍是有效平衡点；data.json 与编译器 checksum 28/28 一致。</li>
+</ul>
+<h2 id="m30采纳局部独占-int-的-set-消除-cow-检查--治根传导--规模守卫">M30（采纳）：局部独占 int[] 的 set 消除 COW 检查 —— 治根传导 + 规模守卫</h2>
+<h3 id="动机用户选架构级治根">动机：用户选「架构级治根」</h3>
+<p>连续多轮（M24 GRA 钉住 / M29 substring 融合 / b14-b18 CSE / 上轮 32B 对齐）撞
+结构性天花板。用户明确选择架构级治根，要求把 IR 层已证明的语义传到 codegen。</p>
+<h3 id="摸底定位唯一未被证伪的架构级切入点">摸底：定位唯一未被证伪的架构级切入点</h3>
+<ul>
+<li>b17 4.49× 的真因（M23/M24 结论）：j 内层每轮 51 条指令，栈 load 9 + store 11 +
+  payload 直访 2 + 地址计算 8 + 真实算术 1；gcc 栈数组内层 2 条。根因是堆句柄 +
+  get/set 抽象 + 6 个 callee-saved 硬限。M24 钉住、M23 扁平化均已证伪。</li>
+<li>但反汇编发现 b17 j 内层残留<strong>一条 <code>call dial_array_set</code> 慢路径</strong>（COW/realloc 回退，
+  0x1007bb1）。而 M18 已严格证明 b17 的 A/B/C 是「函数局部、非逃逸、kind=0」数组，
+  set 恒等返回 a、永不走慢路径（C runtime <code>dial_array_set</code> 独占分支就是裸写，
+  stdlib/dial_array.c:138-166，elem_retain/release 对 int 是 no-op）。</li>
+<li><strong>治根点</strong>：把 M18 的逃逸分析证据从 IR pass 层传导到 codegen，对已证独占的 set
+  发射无检查、无慢路径 call 的纯裸 store。这是「IR 抽象过高、优化器看不穿」的真正
+  架构级修复——此前 M18 的证据只用于删冗余写回，没传到指令选择层。</li>
+</ul>
+<h3 id="实现48-行含完整护栏">实现（48 行，含完整护栏）</h3>
+<ol>
+<li><code>LocalIntArray</code> 增 <code>handles: Vec&lt;VReg&gt;</code> 字段，<code>analyze_local_int_arrays</code> 暴露句柄
+   别名闭包（init + 槽 load + set/push 写回），逃逸检查已保证这些值恒指向独占数组。</li>
+<li><code>FnEmit</code> 增 <code>local_int_set_handles</code>，<code>new</code> 里在满足护栏时调用分析填入。</li>
+<li><code>inst_call</code> 的 set 内联分支前加静态可证快路径：<code>args[0] ∈ local_int_set_handles</code>
+   → <code>lg(a/i/v); movq %rdx,24(%rdi,%rsi,8); movq %rdi,%rax; sg(dst,rax)</code>。
+- 护栏：O3 + ReleaseFast + x86-64 SysV + 非 -g/PGO/instrument；
+  <code>DIALC_NO_ARRAY_SET_NOCHK=1</code> 回退。</li>
+</ol>
+<h3 id="关键转折规模守卫本轮最重要的教训">关键转折：规模守卫（本轮最重要的教训）</h3>
+<p>首版无规模守卫的 A/B：array 类真快（b17 0.874、b15 0.880、b14 0.936、b16 0.949），
+但整体几何平均 <strong>0.7881→0.7938 净亏</strong>。逐项归因：
+- b21 +32.9% / b02 +18% / b08 +11.4% / b23 +6.7% —— 这四项<strong>完全不用 array set</strong>，
+  M30 对它们零代码影响，回退是纯布局假象。
+- 反汇编定位：<code>nm</code> 显示只有 b16/b17/b18 是独立函数，<strong>其余 25 项全内联进 <code>run()</code></strong>
+  （587 指令 / 267 块）。删 run() 内指令平移了后续热循环入口，跨 32B uop cache 边界
+  ——与上轮「b21 黄金布局」发现完全同源。
+- <strong>规模守卫</strong>：<code>func_inst_count &lt;= 150</code> 才启用 M30。统计全部函数：只有 run()=587
+  超过，第二大 b17=57，裕量充足。这样只优化 3 个独立函数、run() 内代码一字不动。
+- 效果：估算几何平均 0.7881→0.7822，假象全消。</p>
+<h3 id="验证全绿">验证（全绿）</h3>
+<ul>
+<li>正确性：28/28 checksum + 逐字节 + O0=O3=真值 28/28 + ReleaseSafe 28/28；
+  fuzz <code>DIFF=0</code>/<code>RUN_FAIL=0</code>/<code>BUILD_FAIL_ASM=0</code>（<code>BUILD_FAIL_LLVM=180</code> 是本机无
+  <code>--features llvm</code>，环境限制非缺陷）；O2 护栏 set call 保持 9（M30 不启用）。</li>
+<li>反汇编：全程序 set 慢路径 call 9→4；b17 独立函数内 set_slow/call=0、裸 store=1。</li>
+<li>性能（四语言校准法，两轮独立复测，5 次取最小）：</li>
+<li>第 1 轮 Dial/C 几何平均 0.7881→<strong>0.7862</strong>（-0.0019）</li>
+<li>第 2 轮 0.7881→<strong>0.7860</strong>（-0.0021）</li>
+<li>稳定收益项：b17 4.487→3.96（快 11.3%）、b16 1.378→1.307（快 5.1%）、
+    b18 1.281→1.238（快 3.4%）。b08 残留 ±11% 是 run() 内噪声（代码未变）。</li>
+<li>data.json / docx/bench.html 已刷新，<code>check_bench_data.py</code> 与 <code>build_bench_web.py</code> 全绿。</li>
+</ul>
+<h3 id="结论与决策含义_1">结论与决策含义</h3>
+<ul>
+<li>净赢虽小（-0.002），但方向正确：首次把逃逸分析证据传导到指令选择，消除 COW 死代码。</li>
+<li><strong>规模守卫是本轮一般性教训</strong>：在含大量内联热循环的巨型函数里做改变代码长度的
+  transform，收益会被 uop cache 布局假象吞掉；按函数规模隔离是低成本稳健解法。</li>
+<li>caller-saved 全开（消除所有 call 后扩寄存器池）仍未做——M24 已证伪预留 callee-saved
+  钉住路线；真正的 6→14 寄存器扩张是后续更深的架构工程，不在本轮。</li>
+</ul>
+<h2 id="本轮排查未采纳gra-治根剩余路径证伪--b17-跨块驻留是硬天花板">本轮排查（未采纳）：GRA 治根剩余路径证伪 — b17 跨块驻留是硬天花板</h2>
+<h3 id="动机承接-m30-继续架构级治根">动机：承接 M30 继续「架构级治根」</h3>
+<p>M30 已把逃逸分析证据传导到 codegen、消除独立函数 set 慢路径 call，热循环内
+已无 set call。本轮尝试攻克 b17 残留的跨块驻留瓶颈：内层 j 循环每轮仍有
+8 次栈重载 + 2 次写回（反汇编 0x1007ad0-1007b84：<code>0x1e0(%rsp)</code> aik、
+<code>0x1d0</code> B base、<code>0x1a0</code> C base、<code>0x2c8</code> j、<code>0x188</code> i*64 等），真实算术
+仅 1 条 <code>imul</code>。这些值在 IR 层已被 LICM/SSA 提升到正确位置，瓶颈纯在
+codegen 的 GRA 按块切段 → 块边界 spill/reload。</p>
+<h3 id="探针-1线性扫描扩池-610res_pool-证伪">探针 1：线性扫描扩池 6→10（RES_POOL）— 证伪</h3>
+<p>临时把 <code>build_linear_plans</code> 的 <code>CALLEE_SAVED_POOL</code> 换成 <code>RES_POOL</code>（10 phys）。
+checksum 28/28 仍全绿，但反汇编对比：b17 栈访问次数 <strong>76→76 完全不变</strong>，
+caller-saved 仅参与 2 处（非驻留热点）；性能 b17 <strong>慢 4.5%</strong>（布局噪声）。
+结论：b17 峰值同时活跃值 ≤6，6 个 callee-saved 已够，扩池无收益。已回退。</p>
+<h3 id="探针-2强制小型函数走-analyze_unified10-phys-全局绑定-证伪且危险">探针 2：强制小型函数走 analyze_unified（10 phys 全局绑定）— 证伪且危险</h3>
+<p>M30 让 b17 的 9 个 call（3×new + 3×push + 3×release）全在序言/尾声、热循环
+内无 call。据此假设 caller-saved 可全程驻留，加 <code>DIALC_GRA_FORCE_UNIFIED=1</code>
+跳过 <code>block_can_reside</code> 检查（限 &lt;=150 指令的独立函数，复用 M30 规模守卫）。
+结果：<strong>b16/b17/b18 三条 checksum 全部错误</strong>（214049468≠725990386、
+b17 输出为空疑似崩溃、331082798≠402252332）。证明 <code>analyze_unified</code> 的
+「phys 全程权威」前提在有 call 函数里不成立——序言/尾声 call 踩踏了
+r8/r9/rsi/rdi，重现 M24 时代「扩池到 caller-saved 导致段错误」教训。已回退。</p>
+<h3 id="全局判断gra-四条主要路径全部证伪">全局判断：GRA 四条主要路径全部证伪</h3>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>结果</th>
+<th>证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M24 预留 phys 钉住句柄</td>
+<td>负收益，仅钉住 1 值</td>
+<td>rationale M24</td>
+</tr>
+<tr>
+<td>legacy 静态 top-N 全局绑定</td>
+<td>b17 慢 4.4~10%</td>
+<td>M24 + 本轮复测</td>
+</tr>
+<tr>
+<td>线性扫描扩池 6→10</td>
+<td>b17 慢 4.5%，栈访问数不变</td>
+<td>本轮探针 1</td>
+</tr>
+<tr>
+<td>强制 10 phys 绕过 call 检查</td>
+<td>checksum 错/崩溃</td>
+<td>本轮探针 2</td>
+</tr>
+</tbody>
+</table>
+<p>b17 跨块驻留的唯一剩余理论解是<strong>完整 Greedy RA</strong>：为每个 vreg 计算跨块
+live interval，在每个 call 点切断 caller-saved 区间（spill/reload），做全局
+一致的 phys 分配（含块边界零回写）。这是 LLVM 级的架构工程，正确性风险高、
+周期长，非增量改动可及。本轮未实现，工作区干净、二进制重建回 M30 状态。</p>
+<h3 id="结论含义">结论含义</h3>
+<ul>
+<li>当前 0.7860 是经多轮验证的稳定平衡点；b17 的 4.4× 差距是当前 IR/后端抽象
+  （堆句柄 + get/set + GRA 按块切段）的结构性天花板，增量 pass 已无净赢空间。</li>
+<li>继续在 GRA 上试错只会产出负结果；下一轮需架构级立项（完整 Greedy RA）或
+  换方向（基准测量架构 / 收尾发布），由用户决策。</li>
+</ul>
+<h2 id="本轮排查未采纳禁用内联让-bxx-独立--净亏内联策略维持现状">本轮排查（未采纳）：禁用内联让 bXX 独立 — 净亏，内联策略维持现状</h2>
+<h3 id="动机run-巨型函数是布局假象与跨块-gra-退化的共同根源">动机：run() 巨型函数是布局假象与跨块 GRA 退化的共同根源</h3>
+<p><code>nm</code> 显示只有 b16/b17/b18 是独立函数（块数 17/21/21 &gt; <code>INLINE_MAX_CALLEE_BLOCKS=16</code>
+故未被 M11 内联），其余 25 个块数少被内联进 <code>run()</code>（raw 141 指令/85 块 →
+内联后 587 指令/267 块）。假设：让所有 bXX 独立可消除布局假象、稳定 GRA。</p>
+<h3 id="探针inline_max_callee_blocks-160完全禁用内联">探针：INLINE_MAX_CALLEE_BLOCKS 16→0（完全禁用内联）</h3>
+<ul>
+<li>正确性：28/28 checksum、O0=O3=真值 28/28 全绿；28 个 bXX 全独立。</li>
+<li>性能几何平均：<strong>0.7860→0.8054，净亏 +0.0194</strong>。</li>
+<li>逐项：从 run() 独立出的 set 密集项 b15(-9.1%)/b14(-6.4%)/b03(-9.6%) 收益
+  （独立后能用 M30 裸 store）；但原本内联受益的小函数 b08(+21.4%)/b23(+41%)/
+  b24(+41.7%) 大幅回退（失去跨函数优化、多了 call/ABI 边界）。</li>
+<li>结论：内联对真实程序整体是净赢，一刀切禁用负收益。已完全回退，
+  <code>INLINE_MAX_CALLEE_BLOCKS</code> 恢复 16，二进制重建回 M30 状态，工作区干净。</li>
+</ul>
+<h3 id="决策含义">决策含义</h3>
+<ul>
+<li>禁用内联虽让 b14/b15 拿到 M30 收益，但损失远超收益——印证 M30 规模守卫
+  （跳过 run() 内 transform）已是此方向的最优折中。</li>
+<li>至此本轮三条架构级探针（扩池 / 强制统一 GRA / 禁用内联）全部证伪。</li>
+</ul>
+<h2 id="m31立项探索未采纳完整-greedy-ra-phase-1--全局-phys-分配证伪配套-emit-重构是硬骨头">M31（立项探索，未采纳）：完整 Greedy RA Phase 1 — 全局 phys 分配证伪，配套 emit 重构是硬骨头</h2>
+<h3 id="背景用户立项完整-greedy-ra">背景：用户立项「完整 Greedy RA」</h3>
+<p>用户明确选择架构级治根，立项完整 Greedy RA（跨块 live interval + call 点切断 +
+全局 phys 分配）。本轮实现 Phase 1 最小原型验证核心假设。</p>
+<h3 id="根因诊断反汇编实证">根因诊断（反汇编实证）</h3>
+<p>b17 j 内层循环体是<strong>单块</strong>（<code>jmp</code> 回自身），每轮仍有 8 次栈重载 + 2 次写回：
+<code>0x1e0(%rsp)</code> aik、<code>0x1d0</code> B base、<code>0x1a0</code> C base、<code>0x2c8</code> j、<code>0x188</code> i<em>64。
+这些值在 IR 层已被 LICM/SSA 提升，但 <code>build_linear_plans</code> </em><em>按块独立 first-fit</em>*：
+aik 定义在 k 循环块、use 在 j 循环块，在 j 块的 range 是单点，6 个 phys 被
+j 块短命值占满，aik 被挤出走栈。扩池实验已证峰值活跃 &lt;=6，故瓶颈是分配策略
+而非 phys 数量。</p>
+<h3 id="实现build_global_linear_plansdialc_gra_greedy-开关">实现：build_global_linear_plans（DIALC_GRA_GREEDY 开关）</h3>
+<ol>
+<li>全局指令序号（每块 base + 局部 ii），全函数算每个候选 vreg 的 live interval
+   （首次出现到末次出现，保守近似）。</li>
+<li>全函数一次 first-fit：长 interval 优先占固定 phys，同一 vreg 全程同 phys。</li>
+<li>每块段用全局分配的 phys，段内 from_ii 仍是块内局部序号。</li>
+</ol>
+<h3 id="三个版本实证">三个版本实证</h3>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>checksum</th>
+<th>性能</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全局分配（块边界机制不变）</td>
+<td>28/28 ✅</td>
+<td>b17 +20%、b18 +23%、b15 +26% ❌</td>
+<td>栈访问 79→118，保守长区间占满 phys、段切换反增回写</td>
+</tr>
+<tr>
+<td>全局分配 + 跨块 resident 继承（块尾不 flush / 块首不清空）</td>
+<td>17/28 ❌</td>
+<td>6 项崩溃/错误</td>
+<td>phi 边界与分支汇合处 phys 归属冲突，正确性崩塌</td>
+</tr>
+<tr>
+<td>纯全局分配（回退继承）</td>
+<td>28/28 ✅</td>
+<td>全面变慢</td>
+<td>同上第一版</td>
+</tr>
+</tbody>
+</table>
+<h3 id="关键结论greedy-ra-的真正难点">关键结论：Greedy RA 的真正难点</h3>
+<ul>
+<li><strong>全局 phys 分配单独无效</strong>：必须配套重构 emit 块边界状态机（flush_residency /
+  begin_block / end_block / sync_dyn），让 resident 安全跨块继承。</li>
+<li><strong>跨块继承在现有架构下不安全</strong>：<code>write_block_args</code> 的 phi 走栈、<code>flush_residency</code>
+  块尾回写、<code>begin_block</code> 清空 resident 三者耦合；去掉回写会导致 phi/汇合处读到
+  旧值。这正是 LLVM Greedy RA 需要「live interval 精确切分 + phi 感知 + call 点
+  spill/reload」的理由，是 LLVM 级架构工程，非增量改动可及。</li>
+<li>本轮未采纳，工作区干净、二进制重建回 M30 状态（0.7860）。</li>
+</ul>
+<h3 id="决策含义_1">决策含义</h3>
+<ul>
+<li>完整 Greedy RA 是一个需专门立项、可能多轮无净赢的大工程；本轮 Phase 1 已
+  精确划定其范围（emit 状态机重构是核心难点），为后续投入提供实证边界。</li>
+<li>当前 0.7860 仍是稳定平衡点；所有增量方向（GRA 四探针 + 禁用内联 + Greedy
+  Phase 1）均已证伪留痕。</li>
+</ul>
+<hr />
+<h2 id="m32立项探索未采纳完整-greedy-ra-phase-2--loop-invariant-全局-pin-证伪--根因精确锁定">M32（立项探索，未采纳）：完整 Greedy RA Phase 2 — loop-invariant 全局 pin 证伪 + 根因精确锁定</h2>
+<h3 id="背景接续-m31-phase-1换精准-pin路线避开全局-first-fit-的两处退化">背景：接续 M31 Phase 1，换「精准 pin」路线避开全局 first-fit 的两处退化</h3>
+<p>M31 Phase 1（全局 phys first-fit + 跨块继承）已证伪：保守长区间占满 phys、
+段切换反增回写（b17 +20%）；加继承则 phi 边界 phys 归属冲突（17/28 checksum）。
+本轮尝试 Phase 2：不做全局分配，改为只 pin <strong>严格单一定义、非 phi、跨≥2 块</strong>
+的 SSA vreg 到固定 callee-saved phys——写时双写栈槽 + phys，读时恒走 phys
+（<code>phys()</code> 全程有效、不受 <code>residency_on</code> 约束），块边界清空 resident 不影响。
+正确性论证：单一定义保证值全程不变，双写保证未 pin 路径读到最新值，从候选
+定义上排除「多 def 汇合 / phi 归属冲突」。开关 <code>DIALC_PIN_INVARIANTS=1</code> 隔离。</p>
+<h3 id="实现与实证">实现与实证</h3>
+<ol>
+<li>FnEmit 新增 <code>pin_invariants</code> / <code>pin_phys</code>，三处 phys 分配循环跳过 pin 占用的
+   callee-saved；<code>sg()</code> 对 pin 值双写、<code>phys()</code> 优先返回 pin phys。</li>
+<li>checksum 28/28 一致（正确性 OK）；但快速计时六项全部 ≈1.000（b17 1.003/
+   b16 0.997/b18 1.004/b14 1.004）——<strong>零收益</strong>。</li>
+<li>诊断（<code>DIALC_PIN_DEBUG</code>）揭示根因：b17/b16/b18 的跨块值 <strong>没有一个满足
+   「单一 def 普通 vreg」候选</strong>。跨块 vreg（b17 的 4/0/2）全是 Alloca 地址槽
+   （alloca=true, notres=true），<code>promotable=0</code>；单 Store + 多 Load 的 SLSA 槽
+   也为 0。b17 的 <code>aik</code> / <code>B base</code> / <code>C base</code> / <code>i*64</code> 都是<strong>循环内多次 Store
+   的栈槽</strong>（k 循环体每轮写，j 循环体每轮读），不是全程 invariant。</li>
+</ol>
+<h3 id="反汇编实证b17-j-内层循环体独立-b17s-b14-块">反汇编实证（b17 j 内层循环体，独立 b17.s b14 块）</h3>
+<p>39 行循环体含 <strong>6 次 load + 2 次 store</strong> 栈访问：
+<code>392(i*64)</code> / <code>712(j)</code> / <code>416(B base)</code> / <code>480(C base)</code> / <code>464(aik)</code> / <code>456(B')</code>
+每轮 reload，<code>816(pos)</code> / <code>712(j)</code> 每轮写回。j 循环执行 64×64×64=262144 次，
+即约 210 万次冗余栈访问 —— 这是 b17 3.96× 的结构性瓶颈。
+其中 <code>416/480/464/456/392</code> 在 j 循环内不变（j 循环 invariant），但由外层 k
+循环每轮重写，故不满足「全程单一定义」，无法被全局 pin 直接覆盖。</p>
+<h3 id="关键结论根因锁定为loop-invariant-栈槽未-ssa-化">关键结论：根因锁定为「loop-invariant 栈槽未 SSA 化」</h3>
+<ul>
+<li><strong>全局 phys 分配（Phase 1）与 SSA 单一定义 pin（Phase 2）两条路都证伪</strong>：
+  前者分配策略错，后者候选根本不存在——b17 的跨块值全是循环内重写的栈槽。</li>
+<li><strong>真正解法是 LLVM 的 loop-invariant code motion + mem2reg</strong>：把 j 循环内的
+  <code>Load aik/B/C/i*64</code> 识别为循环不变量、提到 j 循环外并 SSA 化。现有 M19 LICM
+  不提升 alloca 槽的 Load（别名顾虑），M27 只覆盖「循环内 read-modify-write
+  的携带槽」（preheader 有 Store），均不覆盖本形态。这确属 LLVM 级架构工程。</li>
+<li>本轮未采纳，工作区干净、二进制重建回 M30 状态（几何平均 0.7849，checksum
+  28/28）。完整 Greedy RA 的剩余唯一路径 = 精确的循环不变量栈槽 SSA 提升，
+  已作为明确边界留给后续专项立项。</li>
+</ul>
+<hr />
+<h2 id="m33立项探索未采纳跨块-loop-invariant-固定-pin--与线性扫描争抢-callee-saved净亏">M33（立项探索，未采纳）：跨块 loop-invariant 固定 pin — 与线性扫描争抢 callee-saved，净亏</h2>
+<h3 id="背景修正-m32-的诊断偏差首次精确定位-b17-栈-reload-的机制">背景：修正 M32 的诊断偏差，首次精确定位 b17 栈 reload 的机制</h3>
+<p>M32 断言 b17 跨块值是「循环内多次 Store 的 alloca 栈槽、未 SSA 化」。本轮用
+<code>DIALC_DUMP_ASM_IR_POST</code> dump b17 优化后 IR，<strong>推翻该断言</strong>：</p>
+<ul>
+<li>j 内层循环体（block 14）<code>params: []</code>，无 phi；块内只有 1 条 <code>Load</code>（pos 槽）。</li>
+<li>跨块值 <strong>Reg46（C 句柄）/ Reg52（B 句柄）</strong> 是普通 SSA vreg，<code>def</code> 在 block 4，
+  在 block 14 被 use（46 两次、52 一次）——<strong>早已 SSA 化</strong>。</li>
+<li>反汇编（objdump）j 循环体 <code>[1004550,1004604)</code> 的 6 次栈 reload
+  （<code>0x188(i*64)/0x1a0(C)/0x1e0(aik)/0x1d0(B)/0x1c8(aik')/0x2c8(j)</code>）<strong>不是
+  Load 指令</strong>，而是 <strong>M9 gra_linear 的段切换产物</strong>：块内 live range 从 ii=0 起，
+  段首 <code>sync_dyn</code> 从栈把这些跨块 vreg reload 到 phys。</li>
+</ul>
+<h3 id="决定性旁证legacy-全函数全局驻留反而更慢">决定性旁证：legacy 全函数全局驻留反而更慢</h3>
+<p><code>DIALC_GRA_LEGACY=1</code>（退回 M7-e3v 全函数全局驻留，callee-saved 跨 call 安全、
+块间零回写）对比 gra_linear：b17 +6.7%、b15 +17.8%、b21 +5.7%。
+证明 6 个 callee-saved 装不下 b17 的 13 个短命临时值 + 跨块值——<strong>线性扫描整体
+更优，问题不在扫描本身，而在跨块值被拆段 reload</strong>。</p>
+<h3 id="原型混合方案固定-pin-跨块值--线性扫描短命值">原型：混合方案（固定 pin 跨块值 + 线性扫描短命值）</h3>
+<p>实现 <code>DIALC_PIN_INV=1</code> 开关：单一 def、非 phi、非 alloca、def 块 &lt; 所有 use 块
+的跨块 vreg 固定绑到预留 callee-saved，<code>phys()</code> 全程返回该 phys（不受块边界
+resident 清空影响），预留寄存器从线性扫描池排除。多轮调参：</p>
+<ol>
+<li>use≥2、PIN_MAX=4、取 rbp：选中 b17 vreg46 单个值 → checksum 28/28 一致，
+   但 b17 +7.5%、b21 +16.9%（占用 rbp 挤掉线性扫描短命值，得不偿失）。</li>
+<li>use≥1、PIN_MAX=2、取 rbx/r12：选中 b17 vreg32/vreg46 → checksum 28/28，
+   b17 仍 +11.8%、b21 +15.8%；b01/b23/b15 略快（布局浮动），净亏。</li>
+</ol>
+<h3 id="结论结构性天花板再次确认">结论：结构性天花板再次确认</h3>
+<p><strong>固定 pin 与块内线性扫描争抢同一 callee-saved 池</strong>：pin 一个跨块值省下的 1~2
+次段首 reload，抵不过少一个物理寄存器给 13 个短命值带来的 spill，再叠加 b21
+等函数对寄存器分配的布局敏感性（±15% 假象），稳定净亏。至此 <strong>M31（全局
+first-fit）、M32（SSA pin，候选错）、M33（精确 pin，争抢池）三条增量路全部
+证伪</strong>。</p>
+<p>真正解法仍是 LLVM 级工程：需让线性扫描的 live interval <strong>跨块连续</strong>（而非每块
+从 ii=0 重算），使跨块 loop-invariant 值在其 def 块装入 phys 后全程不 reload，
+同时短命值按区间复用同一 phys——即完整的全局 Greedy RA + emit 状态机重构
+（M31 已划定边界）。这不是加几个 pin 寄存器能绕过的。本轮未采纳，工作区干净、
+二进制回 M30 状态（checksum 28/28 抽验全对）。</p>
+<hr />
+<h2 id="m34已采纳净赢完整全局-greedy-ra--emit-状态机重构--几何平均-07860--07688">M34（已采纳，净赢）：完整全局 Greedy RA + emit 状态机重构 —— 几何平均 0.7860 → 0.7688</h2>
+<h3 id="兑现-m31m33-划定的边界">兑现 M31/M33 划定的边界</h3>
+<p>前几轮证伪了三条「增量 pin」路（M31 全局 first-fit / M32 SSA pin / M33 精确 pin），
+结论是必须让 live interval <strong>跨块连续</strong>、resident 跨块继承。本轮完整实现该路径，
+并首次取得稳定净收益。默认启用（<code>DIALC_GRA_GLOBAL_LEGACY=1</code> 可整体回退到 M9 per-block）。</p>
+<h3 id="实现srccodegen_asmrs">实现（<code>src/codegen_asm.rs</code>）</h3>
+<ul>
+<li><strong>全局指令编号</strong>：<code>block_base[i]</code> 累加各块 <code>insts.len()+1</code>（term 占一格），
+  任意 (块, 指令) 映射到全局 gid。</li>
+<li><strong>支配集迭代</strong>：<code>dom[b] = {b} ∪ ∩ dom[pred]</code>，用于正确性筛选。</li>
+<li><strong>全局 live interval</strong>：每个 vreg 的 <code>[def_gid, max_use_gid]</code>，跨块连续。</li>
+<li><strong>严格正确性筛选</strong>（这是从 M33 10 项 SIGSEGV 逐轮二分定位出的四道锚点，缺一不可）：
+  1. 单一 def、非 phi、非 alloca、非浮点；
+  2. 所有 use_gid ≥ def_gid（排除回边跳到 def 之前的块时读到未初始化 phys）；
+  3. def 块不在任何循环体内（循环携带值跨迭代 phys 状态不可靠——<strong>核心修复</strong>，
+     排除它才从 10 项崩溃降到 0）；
+  4. 循环头入口段强制 reload + 每次段切换无条件回写 dirty（回边使段编号倒退，
+     栈槽必须始终是最新值）。</li>
+<li><strong>Greedy 分配</strong>：区间按 def_gid 升序、first-fit 复用 6 个 callee-saved
+  （<code>owner.end &lt; s</code> 即释放）。段边界 = 区间 start/end+1 ∪ 块入口。</li>
+<li><strong>emit 状态机</strong>：<code>sync_global(gid)</code> 替代 <code>sync_dyn(ii)</code>；<code>begin_block</code> 全局模式
+  不清空 resident（跨块继承）；<code>flush_residency</code>/<code>end_block</code> 全局模式跳过。
+  phi 参数仍走 <code>sg_force_stack</code> 强制落栈，不参与全局分配。</li>
+<li><strong>规模守卫</strong>：<code>inst_count &gt; 150</code> 跳过巨型内联函数（benchmark <code>run()</code> 587 条），
+  避开 b21 的 ±19% uop-cache 布局假象（与 M30 同款守卫）。</li>
+</ul>
+<h3 id="验证两轮独立基准--27-项-golden-差分">验证（两轮独立基准 + 27 项 golden 差分）</h3>
+<ul>
+<li>checksum <strong>28/28 全对</strong>；默认启用与 LEGACY 回退两版均全对。</li>
+<li>27 个 golden/diff 用例用两版 dialc 分别编译，asm 输出<strong>逐字节一致</strong>。</li>
+<li>四语言基准两轮几何平均 <strong>0.7687 / 0.7689</strong>（基线 0.7860），净赢 <strong>-0.0172</strong>
+  稳定复现。关键项：b08 -10%、b17 -5%、b16/b18/b13 -3~4%；b21 持平；b05 轮2 回归基线。</li>
+<li>收益来源：per-block 模式每块入口无条件 reload resident，全局连续区间把短命值与
+  跨块值一并跨块驻留，消除了块边界的重复装载。反汇编显示栈访问总量未必下降
+  （强制回写增加 store），收益来自 phys 驻留的时序与更少的地址搬运。</li>
+</ul>
+<h3 id="结论_2">结论</h3>
+<p>M31-M33 断言的「LLVM 级工程」得以兑现，且比预期更简单：不需要 phi 消除 / edge
+splitting，只需「单一支配 def + 排除循环体 def + 循环头 fixup + 强制回写」四道
+正确性锚点即可安全跨块继承。这是本专项首个稳定净赢，保留为默认行为。</p><p class="note">更新：<a href="roadmap-gap-analysis.html">roadmap-gap-analysis</a> → · <a href="../rationale.html">理由索引</a></p></main></div>
 
 <footer class="site-footer">
   <div class="wrap">
     <span>dialc — 静态强类型、显式标注、无 GC 的编译型语言</span>
-    <span class="muted">v1.22 · Rust + inkwell / LLVM 18 · 产物零 LLVM 依赖 · 三重许可 GPL-3.0 OR MIT OR Apache-2.0 · <a class="ext" href="https://github.com/shichencike/Dial" target="_blank" rel="noopener">GitHub 仓库</a></span>
+    <span class="muted">v1.23 · Rust + inkwell / LLVM 18 · 产物零 LLVM 依赖 · 三重许可 GPL-3.0 OR MIT OR Apache-2.0 · <a class="ext" href="https://github.com/shichencike/Dial" target="_blank" rel="noopener">GitHub 仓库</a></span>
   </div>
 </footer>
 
