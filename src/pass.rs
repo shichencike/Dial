@@ -3836,6 +3836,45 @@ fn slot_escapes(f: &IrFunction, slot: VReg) -> bool {
     false
 }
 
+/// 检查 slot 的每个 Load 的 dst 是否只在各定义块内使用。
+/// promote_readonly_slots 的替换是块内的（subst_inst 只扫本块 i+1..term），
+/// 若某 Load 的 dst 经块参数 / term args 跨块使用，替换覆盖不到 → 悬空引用
+/// （与 M28 EarlyCSE 跨块悬空同类 bug）。任何跨块使用都拒绝该候选。
+fn slot_loads_local_only(f: &IrFunction, slot: VReg) -> bool {
+    let mut loads: Vec<(u32, VReg)> = Vec::new();
+    for b in &f.blocks {
+        for ins in &b.insts {
+            if let IrInst::Load { dst, ptr, .. } = ins {
+                if *ptr == slot { loads.push((b.id, *dst)); }
+            }
+        }
+    }
+    for (def_block, dst) in loads {
+        for b in &f.blocks {
+            for ins in &b.insts {
+                let mut uses = Vec::new();
+                ins.reg_uses(&mut uses); // 不含 def，不会把 Load 自身算进来
+                if uses.iter().any(|&u| u == dst) && b.id != def_block { return false; }
+            }
+            let mut tu: Vec<Value> = Vec::new();
+            match &b.term {
+                Term::Jump { args, .. } => tu.extend(args.iter().copied()),
+                Term::Branch { cond, then_args, else_args, .. } => {
+                    tu.push(Value::Reg(*cond));
+                    tu.extend(then_args.iter().copied());
+                    tu.extend(else_args.iter().copied());
+                }
+                Term::Return { val } => { if let Some(v) = val { tu.push(*v); } }
+                Term::Unreachable => {}
+            }
+            if tu.iter().any(|v| matches!(v, Value::Reg(r) if *r == dst)) && b.id != def_block {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 /// 全函数只读标量槽提升。返回替换的 Load 数。
 pub fn promote_readonly_slots(ip: &mut IrProgram) -> usize {
     let mut total = 0usize;
@@ -3854,6 +3893,9 @@ pub fn promote_readonly_slots(ip: &mut IrProgram) -> usize {
             let mut ty_map = HashMap::new();
             for slot in slots {
                 if slot_escapes(f, slot) { continue; }
+                // M21-fix：Load 的 dst 若被跨块使用（块参数/term args），块内替换
+                // 覆盖不到会留悬空引用（GUI 信号槽状态错乱根因）。拒绝这类候选。
+                if !slot_loads_local_only(f, slot) { continue; }
                 // 类型：参数槽取声明类型；局部槽取首个 Load 的 ty。
                 let ty = match slot_type(f, slot) {
                     Some(t) => t,
