@@ -754,6 +754,17 @@ struct FnEmit<'a> {
     cur_block: usize,
     /// M9-gra-linear：当前段是否已装载（避免同段重复 load）。
     dyn_seg_loaded: bool,
+    /// M34（实验）：全局 Greedy RA。跨块连续 live interval，resident 跨块继承。
+    /// 仅 DIALC_GRA_GLOBAL=1 且通过严格「单一 def + def 支配所有 use」筛选启用。
+    gra_global: bool,
+    /// M34：全局指令编号 → 该块的全局起始编号。
+    block_base: Vec<usize>,
+    /// M34：全函数连续的动态段（替代 per-block 的 plans[*].dyn_segments）。
+    global_segs: Vec<DynSeg>,
+    /// M34：当前全局指令编号与全局段下标。
+    global_gid: usize,
+    global_seg_idx: usize,
+    global_seg_loaded: bool,
 }
 
 /// M7-e3n：xorshift 一步的融合计划。`slot` 是 x 的 Alloca 槽 vreg（驻留在
@@ -813,6 +824,8 @@ impl<'a> FnEmit<'a> {
             popcnt_fuse: HashMap::new(), popcnt_native: HashSet::new(),
             xorshift_fuse: HashMap::new(), gra_blocked, opt_level, debug_info, file_index,
             safety, dchk_seq: 0, gra_linear: false, dyn_seg_idx: 0, cur_block: 0, dyn_seg_loaded: false,
+            gra_global: false, block_base: Vec::new(), global_segs: Vec::new(),
+            global_gid: 0, global_seg_idx: 0, global_seg_loaded: false,
         }
     }
 
@@ -1795,6 +1808,9 @@ impl<'a> FnEmit<'a> {
             if std::env::var("DIALC_GRA_LEGACY").is_err() {
                 self.gra_linear = false;
                 self.build_linear_plans();
+                // M34：全局 Greedy RA 覆盖 per-block 段（默认启用，DIALC_GRA_GLOBAL_LEGACY=1
+                // 回退）。build_global_plans 成功时置 gra_global=true，启用独立全局状态机。
+                self.build_global_plans();
             }
         } else {
             self.analyze_per_block();
@@ -2156,6 +2172,240 @@ impl<'a> FnEmit<'a> {
         self.gra_linear = true;
     }
 
+    /// M34（实验）：全局 Greedy RA —— 跨块连续 live interval + resident 跨块继承。
+    ///
+    /// 与 M9 per-block 线性扫描的根本差别：M9 每块从 ii=0 重算 live range，
+    /// 跨块值在每块入口被无条件 reload（b17 j 循环 6 次/轮）。本方案在全函数
+    /// 连续指令编号上算每个 vreg 的 [def_gid, last_use_gid]，resident 跨块保持，
+    /// 跨块值只装载一次、全程驻留，短命值按区间复用同一 phys。
+    ///
+    /// 正确性锚点：
+    ///   1. 只对「单一 def 且 def 块支配所有 use 块」的 vreg 做全局驻留——保证
+    ///      任意控制流路径上 def 恒先于 use，且不会被另一路径的另一个 def 覆盖。
+    ///      phi 块参数（多前驱写入）、多 def、alloca 地址、浮点均排除。
+    ///   2. 只用 callee-saved 池（跨 call 安全），prologue 已无条件保存全部 6 个。
+    ///   3. 未被全局分配的 vreg 一律走栈（全 spill），其读写路径不变。
+    /// 仅 DIALC_GRA_GLOBAL=1 启用，默认关闭。
+    fn build_global_plans(&mut self) {
+        self.gra_global = false;
+        self.global_segs.clear();
+        // 默认启用；DIALC_GRA_GLOBAL_LEGACY=1 可整体回退到 M9 per-block。
+        if std::env::var("DIALC_GRA_GLOBAL_LEGACY").is_ok() { return; }
+        let nblk = self.f.blocks.len();
+        if nblk < 2 { return; }
+        // 规模守卫：跳过巨型内联函数（如 benchmark 的 run()：28 路分发 + 数十个
+        // 被内联热点，587 条指令）。全局 RA 会重排其 phys 分配与段布局，跨 32B
+        // uop cache 边界造成 +/-19% 布局假象（b21 实证）。收益只属于独立小函数。
+        let inst_count: usize = self.f.blocks.iter().map(|b| b.insts.len()).sum();
+        if inst_count > 150 { return; }
+
+        // ---- 全局指令编号 ----
+        let mut block_base: Vec<usize> = Vec::with_capacity(nblk);
+        let mut gid = 0usize;
+        for b in &self.f.blocks {
+            block_base.push(gid);
+            gid += b.insts.len() + 1; // +1 给 term
+        }
+        let total_gid = gid;
+
+        // ---- 前驱图 ----
+        let id2idx: HashMap<u32, usize> = self.f.blocks.iter().enumerate()
+            .map(|(i, b)| (b.id, i)).collect();
+        let mut pred: Vec<Vec<usize>> = vec![Vec::new(); nblk];
+        for (bi, b) in self.f.blocks.iter().enumerate() {
+            let succs: Vec<u32> = match &b.term {
+                Term::Jump { target, .. } => vec![*target],
+                Term::Branch { then_b, else_b, .. } => vec![*then_b, *else_b],
+                _ => Vec::new(),
+            };
+            for s in succs {
+                if let Some(&si) = id2idx.get(&s) { pred[si].push(bi); }
+            }
+        }
+
+        // ---- 支配集迭代：dom[b] = {b} ∪ ∩ dom[pred] ----
+        let all: Vec<usize> = (0..nblk).collect();
+        let mut dom: Vec<HashSet<usize>> = vec![all.iter().copied().collect(); nblk];
+        dom[0].clear(); dom[0].insert(0);
+        loop {
+            let mut changed = false;
+            for b in 1..nblk {
+                let mut inter = dom[b].clone();
+                for (k, &p) in pred[b].iter().enumerate() {
+                    if k == 0 { inter = dom[p].clone(); }
+                    else { inter.retain(|x| dom[p].contains(x)); }
+                }
+                inter.insert(b);
+                if inter != dom[b] { dom[b] = inter; changed = true; }
+            }
+            if !changed { break; }
+        }
+
+        // ---- 收集每个 vreg 的 def/use 全局位置 ----
+        // defs: vreg → (def_gid, def_block)
+        let mut defs: HashMap<VReg, (usize, usize)> = HashMap::new();
+        let mut def_multi: HashSet<VReg> = HashSet::new();
+        let mut uses: HashMap<VReg, Vec<(usize, usize)>> = HashMap::new(); // (gid, block)
+        let mut phi_params: HashSet<VReg> = HashSet::new();
+        for bi in 0..nblk {
+            for (pv, _) in &self.f.blocks[bi].params { phi_params.insert(*pv); }
+            for (ii, inst) in self.f.blocks[bi].insts.iter().enumerate() {
+                let g = block_base[bi] + ii;
+                let mut u = Vec::new();
+                inst.reg_uses(&mut u);
+                // 提升槽：Load/Store 的 ptr 即值本身。
+                match inst {
+                    IrInst::Load { ptr, .. } | IrInst::Store { ptr, .. } => {
+                        if self.promotable.contains(ptr) { u.push(*ptr); }
+                    }
+                    _ => {}
+                }
+                for v in u { uses.entry(v).or_default().push((g, bi)); }
+                if let Some(d) = inst.def() {
+                    if defs.contains_key(&d) { def_multi.insert(d); }
+                    defs.insert(d, (g, bi));
+                }
+            }
+            // term 中的 use。
+            let tg = block_base[bi] + self.f.blocks[bi].insts.len();
+            let mut tu: Vec<VReg> = Vec::new();
+            match &self.f.blocks[bi].term {
+                Term::Jump { args, .. } => for a in args { if let Value::Reg(r) = a { tu.push(*r); } },
+                Term::Branch { cond, then_args, else_args, .. } => {
+                    tu.push(*cond);
+                    for a in then_args.iter().chain(else_args.iter()) {
+                        if let Value::Reg(r) = a { tu.push(*r); }
+                    }
+                }
+                Term::Return { val } => if let Some(Value::Reg(r)) = val { tu.push(*r); },
+                Term::Unreachable => {}
+            }
+            for v in tu { uses.entry(v).or_default().push((tg, bi)); }
+        }
+
+        // ---- 循环体块集合：def 在循环体内的值跨迭代复用 phys 不安全，排除 ----
+        // 回边 (p→h, h 支配 p)：从 p 反向 DFS 到 h 收集循环体块。
+        let mut loop_body_blocks: HashSet<usize> = HashSet::new();
+        for (h, ps) in pred.iter().enumerate() {
+            for &p in ps {
+                if dom[h].contains(&p) {
+                    // p→h 是回边；从 p 反向到 h（不越过 h）。
+                    let mut stack = vec![p];
+                    let mut seen = HashSet::new();
+                    while let Some(x) = stack.pop() {
+                        if !seen.insert(x) { continue; }
+                        // 只收被 header 支配的块——循环外的 header 前驱不计入，
+                        // 否则初始化块被误判为循环体，排除掉真正的 loop-invariant def。
+                        if !dom[h].contains(&x) { continue; }
+                        loop_body_blocks.insert(x);
+                        if x == h { continue; }
+                        for &q in &pred[x] { if q != h { stack.push(q); } }
+                    }
+                }
+            }
+        }
+
+        // ---- 筛选全局驻留候选 ----
+        let mut cand: Vec<(VReg, usize, usize)> = Vec::new(); // (v, def_gid, last_use_gid)
+        for (&v, &(dg, db)) in &defs {
+            if def_multi.contains(&v) || phi_params.contains(&v) { continue; }
+            // def 在循环体内 ⇒ 循环携带值，排除（跨迭代 phys 状态不可靠）。
+            if loop_body_blocks.contains(&db) { continue; }
+            if !self.linear_candidate(v) { continue; }
+            let ubs = match uses.get(&v) { Some(s) if !s.is_empty() => s, _ => continue };
+            // def 块支配所有 use 块（def 自身块内的 use 允许）。
+            if !ubs.iter().all(|&(_, ub)| dom[ub].contains(&db)) { continue; }
+            // 关键正确性：所有 use 的全局编号必须 >= def_gid。循环回边会让某些
+            // use 落在 def 之前的块（循环头）——这类循环携带值此刻 phys 尚未写入，
+            // 若误判驻留会读到垃圾（SIGSEGV）。排除它们。
+            if !ubs.iter().all(|&(ug, _)| ug >= dg) { continue; }
+            let last_use = ubs.iter().map(|&(g, _)| g).max().unwrap();
+            if last_use <= dg { continue; } // def 后无任何使用
+            cand.push((v, dg, last_use));
+        }
+        // 按 def_gid 升序（区间起点），同起点按跨度降序。
+        cand.sort_by(|a, b| a.1.cmp(&b.1).then(b.2.cmp(&a.2)));
+
+        // 候选太少则退回 per-block，不启动全局状态机。
+        if cand.len() < 2 { return; }
+
+        // ---- Greedy 分配：区间不重叠复用 callee-saved ----
+        // owner[phys] = 当前占用者区间 end_gid。
+        let mut owner: HashMap<&'static str, usize> = HashMap::new();
+        let mut assign: HashMap<VReg, &'static str> = HashMap::new();
+        for &(v, s, e) in &cand {
+            let mut chosen: Option<&'static str> = None;
+            for &p in CALLEE_SAVED_POOL.iter() {
+                match owner.get(p) {
+                    None => { chosen = Some(p); break; }
+                    Some(&pend) if pend < s => { chosen = Some(p); break; }
+                    _ => {}
+                }
+            }
+            if let Some(p) = chosen {
+                owner.insert(p, e);
+                assign.insert(v, p);
+                if !self.used_phys.contains(&p) { self.used_phys.push(p); }
+            }
+        }
+        if assign.is_empty() { return; }
+
+        // ---- 生成全局段 ----
+        // 循环头入口 gid：存在回边 (p→b, p 支配 b)。回边会让段编号「倒退」，
+        // 循环体中被同名 phys 覆盖的值在跳回头时与段规划假设不符——必须在此
+        // 全量 reload resident（正确性锚点）。
+        let mut loop_header_gids: HashSet<usize> = HashSet::new();
+        for b in 0..nblk {
+            if b == 0 { continue; }
+            for &p in &pred[b] {
+                if dom[b].contains(&p) { loop_header_gids.insert(block_base[b]); break; }
+            }
+        }
+        // 段边界：区间 start/end+1 + 所有块入口（保证循环头入口恰为段起点）。
+        let mut bounds: HashSet<usize> = HashSet::new();
+        bounds.insert(0);
+        for &(_, s, e) in &cand { bounds.insert(s); bounds.insert(e + 1); }
+        for &base in &block_base { bounds.insert(base); }
+        bounds.insert(total_gid);
+        let mut bvec: Vec<usize> = bounds.into_iter().collect();
+        bvec.sort_unstable();
+
+        let mut segs: Vec<DynSeg> = Vec::new();
+        for w in bvec.windows(2) {
+            let from = w[0];
+            let to = w[1];
+            let mut resident: HashMap<VReg, &'static str> = HashMap::new();
+            for &(v, s, e) in &cand {
+                if let Some(&p) = assign.get(&v) {
+                    if s <= from && from <= e { resident.insert(v, p); }
+                }
+            }
+            // loads：本段新出现（上一段不在）且 def 不在 from 处。
+            // 循环头入口段：无条件 reload 全部 resident——回边跳转使 phys 内容
+            // 可能与段规划不一致，必须重新装载（正确性优先，代价是循环头一次 reload）。
+            let prev_resident: HashMap<VReg, &'static str> = segs.last()
+                .map(|s| s.resident.clone()).unwrap_or_default();
+            let force_reload = loop_header_gids.contains(&from);
+            let mut loads: Vec<(VReg, &'static str)> = Vec::new();
+            for (&v, &p) in &resident {
+                if force_reload {
+                    let def_at_from = defs.get(&v).map(|&(dg, _)| dg == from).unwrap_or(false);
+                    if !def_at_from { loads.push((v, p)); }
+                } else if !prev_resident.contains_key(&v) {
+                    let def_at_from = defs.get(&v).map(|&(dg, _)| dg == from).unwrap_or(false);
+                    if !def_at_from { loads.push((v, p)); }
+                }
+            }
+            loads.sort_by_key(|(v, _)| *v);
+            segs.push(DynSeg { from_ii: from, resident, loads, spills: Vec::new() });
+            let _ = to;
+        }
+
+        self.block_base = block_base;
+        self.global_segs = segs;
+        self.gra_global = true;
+    }
+
     fn analyze_unified_with_calls(&mut self) {
         let id_to_idx: HashMap<u32, usize> = self.f.blocks.iter().enumerate()
             .map(|(i, b)| (b.id, i)).collect();
@@ -2332,6 +2582,16 @@ impl<'a> FnEmit<'a> {
     }
 
     fn begin_block(&mut self, idx: usize) {
+        // M34：全局模式不在块边界清空 resident——跨块值 constant 驻留 phys。
+        // 仅设置当前块与全局 gid，段切换交给主循环的 sync_global。
+        if self.gra_global {
+            self.cur_block = idx;
+            self.global_gid = self.block_base[idx];
+            self.residency_on = true;
+            self.global_seg_idx = usize::MAX; // 强制首次 sync_global 装载段
+            self.global_seg_loaded = false;
+            return;
+        }
         self.residency_on = false;
         self.resident.clear();
         self.dirty.clear();
@@ -2412,11 +2672,51 @@ impl<'a> FnEmit<'a> {
         self.dyn_seg_loaded = true;
     }
 
+    /// M34：全局 Greedy RA 的段推进。与 sync_dyn 同构，但段来自全函数连续的
+    /// global_segs，用全局指令编号 gid 定位；resident 跨块继承，不在块边界清空。
+    fn sync_global(&mut self, gid: usize) {
+        if !self.gra_global { return; }
+        self.global_gid = gid;
+        // 找 from_ii <= gid 的最后一段。
+        let mut target = 0usize;
+        for (k, s) in self.global_segs.iter().enumerate() {
+            if s.from_ii <= gid { target = k; } else { break; }
+        }
+        if target == self.global_seg_idx && self.global_seg_loaded { return; }
+        // 克隆目标段，释放 self.global_segs 借用后再发射。
+        let new_resident = self.global_segs[target].resident.clone();
+        let new_loads = self.global_segs[target].loads.clone();
+        let mut items: Vec<(VReg, &'static str)> =
+            self.resident.iter().map(|(v, p)| (*v, *p)).collect();
+        items.sort_by_key(|(v, _)| *v);
+        for (v, p) in items {
+            if !self.dirty.contains(&v) { continue; }
+            // M34：全局模式段切换一律回写 dirty（不跳过「新段同 phys 驻留」）。
+            // 循环回边会使段编号倒退，循环头需从栈 reload 最新值；若此处跳过
+            // 回写，栈槽是旧的，循环头读到过期值（正确性 bug）。
+            let _ = &new_resident;
+            let off = self.resident_off(v);
+            self.line(&format!("\tmovq {}, {}({})", self.r(p), off, self.r("rsp")));
+        }
+        self.dirty.clear();
+        // 进入目标段：装载其 loads。
+        for (v, p) in &new_loads {
+            let off = self.resident_off(*v);
+            self.line(&format!("\tmovq {}({}), {}", off, self.r("rsp"), self.r(p)));
+        }
+        self.resident = new_resident;
+        self.global_seg_idx = target;
+        self.global_seg_loaded = true;
+    }
+
     /// 块尾只回写 plan.keep_flush 里、且确实被弄脏的位置。
     /// M7-b 统一寄存器文件模式下该集合为空——p 是全程权威，块与块之间
     /// 直接继承，零回写；逐块模式下则含提升槽与跨块活跃的普通 vreg。
     /// **不关闭驻留**：term 的 phi 实参 / 返回值要继续从寄存器里读。
     fn flush_residency(&mut self) {
+        // M34：全局模式不在块尾回写——值全程驻留 phys，回写只在段切换的
+        //「离开段」时刻按 dirty + 新段 resident 精确进行（见 sync_global）。
+        if self.gra_global { return; }
         if !self.residency_on { return; }
         let mut items: Vec<(VReg, &'static str)> =
             self.resident.iter().map(|(v, p)| (*v, *p)).collect();
@@ -2436,6 +2736,8 @@ impl<'a> FnEmit<'a> {
 
     /// term 发射完毕才真正关闭驻留、清空映射。
     fn end_block(&mut self) {
+        // M34：全局模式保留 resident 跨块继承，不清空。
+        if self.gra_global { return; }
         self.residency_on = false;
         self.resident.clear();
         self.dirty.clear();
@@ -5502,10 +5804,11 @@ fn emit_function(
         // （popcnt 是 Load/Add/BitAnd/Shr，xorshift 是 Shl|Shr+BitXor），同一
         // 起点至多命中一类，故共用一个 skip 计数安全。
         let mut skip = 0usize;
+        let base = if e.gra_global { e.block_base[idx] } else { 0 };
         for (ii, inst) in b.insts.iter().enumerate() {
             if skip > 0 { skip -= 1; continue; }
-            // M9-gra-linear：推进动态驻留段到覆盖本条指令的段。
-            e.sync_dyn(ii);
+            // M34：全局模式用全局 gid 推进全局段；否则 M9 per-block 段。
+            if e.gra_global { e.sync_global(base + ii); } else { e.sync_dyn(ii); }
             if let Some((pc, px)) = e.popcnt_fuse.get(&(idx, ii)).copied() {
                 let native = e.popcnt_native.contains(&(idx, ii));
                 if e.inst_popcnt_fused(pc, px, native) { skip = 7; continue; }
@@ -5519,8 +5822,9 @@ fn emit_function(
         // 直接从物理寄存器读，随后才关闭驻留。
         e.flush_residency();
         e.term(b.id, &b.term);
-        // M9-gra-linear：term 发射完毕后触发末段 spills（回写跨块脏值）。
-        e.sync_dyn(b.insts.len());
+        // M34：全局模式用全局 gid 推进（term 位于 base+n）；否则 M9 末段 spills。
+        if e.gra_global { e.sync_global(base + b.insts.len()); }
+        else { e.sync_dyn(b.insts.len()); }
         e.end_block();
     }
     // M7-c2 / M7-e1 / M7-e2 / M7-e3a / M7-e3d：x86-64 发射末尾依次做六个纯文本

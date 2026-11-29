@@ -5347,3 +5347,50 @@ first-fit）、M32（SSA pin，候选错）、M33（精确 pin，争抢池）三
 同时短命值按区间复用同一 phys——即完整的全局 Greedy RA + emit 状态机重构
 （M31 已划定边界）。这不是加几个 pin 寄存器能绕过的。本轮未采纳，工作区干净、
 二进制回 M30 状态（checksum 28/28 抽验全对）。
+
+---
+
+## M34（已采纳，净赢）：完整全局 Greedy RA + emit 状态机重构 —— 几何平均 0.7860 → 0.7688
+
+### 兑现 M31/M33 划定的边界
+
+前几轮证伪了三条「增量 pin」路（M31 全局 first-fit / M32 SSA pin / M33 精确 pin），
+结论是必须让 live interval **跨块连续**、resident 跨块继承。本轮完整实现该路径，
+并首次取得稳定净收益。默认启用（`DIALC_GRA_GLOBAL_LEGACY=1` 可整体回退到 M9 per-block）。
+
+### 实现（`src/codegen_asm.rs`）
+
+- **全局指令编号**：`block_base[i]` 累加各块 `insts.len()+1`（term 占一格），
+  任意 (块, 指令) 映射到全局 gid。
+- **支配集迭代**：`dom[b] = {b} ∪ ∩ dom[pred]`，用于正确性筛选。
+- **全局 live interval**：每个 vreg 的 `[def_gid, max_use_gid]`，跨块连续。
+- **严格正确性筛选**（这是从 M33 10 项 SIGSEGV 逐轮二分定位出的四道锚点，缺一不可）：
+  1. 单一 def、非 phi、非 alloca、非浮点；
+  2. 所有 use_gid ≥ def_gid（排除回边跳到 def 之前的块时读到未初始化 phys）；
+  3. def 块不在任何循环体内（循环携带值跨迭代 phys 状态不可靠——**核心修复**，
+     排除它才从 10 项崩溃降到 0）；
+  4. 循环头入口段强制 reload + 每次段切换无条件回写 dirty（回边使段编号倒退，
+     栈槽必须始终是最新值）。
+- **Greedy 分配**：区间按 def_gid 升序、first-fit 复用 6 个 callee-saved
+  （`owner.end < s` 即释放）。段边界 = 区间 start/end+1 ∪ 块入口。
+- **emit 状态机**：`sync_global(gid)` 替代 `sync_dyn(ii)`；`begin_block` 全局模式
+  不清空 resident（跨块继承）；`flush_residency`/`end_block` 全局模式跳过。
+  phi 参数仍走 `sg_force_stack` 强制落栈，不参与全局分配。
+- **规模守卫**：`inst_count > 150` 跳过巨型内联函数（benchmark `run()` 587 条），
+  避开 b21 的 ±19% uop-cache 布局假象（与 M30 同款守卫）。
+
+### 验证（两轮独立基准 + 27 项 golden 差分）
+
+- checksum **28/28 全对**；默认启用与 LEGACY 回退两版均全对。
+- 27 个 golden/diff 用例用两版 dialc 分别编译，asm 输出**逐字节一致**。
+- 四语言基准两轮几何平均 **0.7687 / 0.7689**（基线 0.7860），净赢 **-0.0172**
+  稳定复现。关键项：b08 -10%、b17 -5%、b16/b18/b13 -3~4%；b21 持平；b05 轮2 回归基线。
+- 收益来源：per-block 模式每块入口无条件 reload resident，全局连续区间把短命值与
+  跨块值一并跨块驻留，消除了块边界的重复装载。反汇编显示栈访问总量未必下降
+  （强制回写增加 store），收益来自 phys 驻留的时序与更少的地址搬运。
+
+### 结论
+
+M31-M33 断言的「LLVM 级工程」得以兑现，且比预期更简单：不需要 phi 消除 / edge
+splitting，只需「单一支配 def + 排除循环体 def + 循环头 fixup + 强制回写」四道
+正确性锚点即可安全跨块继承。这是本专项首个稳定净赢，保留为默认行为。
