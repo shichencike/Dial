@@ -1468,6 +1468,19 @@ rpass() { echo "  ✅ $1"; }
 rbad()  { echo "  ❌ $1"; fail=1; }
 rskip() { echo "  ⏭️  $1"; }
 
+# 0b) Rust 单元测试门禁（v1.23 短板补齐）：此前 cargo test 从未进 run_tests.sh/CI，
+# 导致 pass 内部护栏（如 M21 slot_loads_local_only）只能靠端到端 GUI 用例间接覆盖、
+# 潜伏整个版本周期。此处直接跑单测，任何 #[test] 失败即 red。
+echo "== 0b) Rust 单元测试（cargo test）=="
+cargo test --quiet >"${TMP}/cargo_test.log" 2>&1
+ct_rc=$?
+tail -8 "${TMP}/cargo_test.log"
+if [ $ct_rc -eq 0 ]; then
+    rpass "Rust 单元测试全部通过（含 M21 mem2reg 跨块悬空护栏 9 项）"
+else
+    rbad "Rust 单元测试失败（cargo test exit=$ct_rc）"
+fi
+
 # 探测 dwarfdump：不同环境的 LLVM 工具带不同版本后缀，缺工具时明确跳过而非误报失败。
 DDUMP=""
 for cand in llvm-dwarfdump-18 llvm-dwarfdump llvm-dwarfdump-17 llvm-dwarfdump-16; do

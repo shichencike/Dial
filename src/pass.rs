@@ -4696,3 +4696,115 @@ pub fn promote_loop_scalars(ip: &mut IrProgram) -> usize {
     }
     total
 }
+
+// ============================================================================
+// 单元测试：锁定 M21 mem2reg 跨块悬空引用修复（v1.23 发版 correctness 事故）
+// ============================================================================
+// 背景：promote_readonly_slots 把只读槽的 Load 提升到 entry 块后，subst_inst 只做
+// 块内 dst 替换。若该 Load 的 dst 被其他块的指令 / term args 使用，就会留下悬空
+// 引用（读到未初始化栈）——v1.23 发版门禁中表现为 GUI 信号槽 28 项状态错乱。
+// slot_loads_local_only 是护栏：任一 Load 的 dst 跨块使用即拒绝提升该槽。
+// 这些测试直接构造 IR 锁护栏行为，不依赖 GUI 包 / 前端语法，稳定且秒级。
+#[cfg(test)]
+mod mem2reg_guard_tests {
+    use super::*;
+
+    /// 构造：entry(块0) 有 `Load { dst: 10, ptr: SLOT }`，另有一个后继块 1。
+    /// param_slots = [SLOT]，便于 slot_loads_local_only 直接检查。
+    const SLOT: VReg = 5;
+    const DST: VReg = 10;
+
+    fn mk_func() -> IrFunction {
+        let mut f = IrFunction::new("t".into(), vec![], IrType::I64, FuncLink::Private);
+        f.param_slots = vec![SLOT];
+        // entry 块：Load dst=10 ptr=5，暂以 Return 占位
+        {
+            let b = f.new_block(0);
+            b.insts.push(IrInst::Load { dst: DST, ptr: SLOT, ty: IrType::I64 });
+        }
+        f.new_block(1);
+        f
+    }
+
+    #[test]
+    fn no_uses_is_local_only() {
+        // Load dst 完全没被使用 → 没有跨块使用 → 允许提升
+        let f = mk_func();
+        assert!(slot_loads_local_only(&f, SLOT));
+    }
+
+    #[test]
+    fn use_in_same_block_is_local_only() {
+        // dst 在 entry 块内被 Bin 使用 → 仍属块内 → 允许提升（subst_inst 覆盖得到）
+        let mut f = mk_func();
+        f.blocks[0].insts.push(IrInst::Bin {
+            op: ABin::Add, dst: 11, a: Value::Reg(DST), b: Value::Imm(Imm::I64(1)), ty: IrType::I64,
+        });
+        assert!(slot_loads_local_only(&f, SLOT));
+    }
+
+    #[test]
+    fn use_in_other_block_inst_is_rejected() {
+        // dst 在后继块的指令里被使用 → 跨块 → 必须拒绝提升
+        let mut f = mk_func();
+        f.blocks[1].insts.push(IrInst::Bin {
+            op: ABin::Add, dst: 12, a: Value::Reg(DST), b: Value::Imm(Imm::I64(2)), ty: IrType::I64,
+        });
+        assert!(!slot_loads_local_only(&f, SLOT), "跨块普通指令使用必须拒绝提升");
+    }
+
+    #[test]
+    fn use_in_jump_args_is_rejected() {
+        // dst 在后继块(1)的 Jump args 中被使用（1≠def_block 0）→ 跨块 → 拒绝提升。
+        // 注意：若 Jump 在 def_block(0) 内，属同块 term，护栏放行（subst_inst 覆盖得到）。
+        let mut f = mk_func();
+        f.blocks[1].term = Term::Jump { target: 0, args: vec![Value::Reg(DST)] };
+        assert!(!slot_loads_local_only(&f, SLOT), "跨块 Jump 参数使用必须拒绝提升");
+    }
+
+    #[test]
+    fn term_args_in_def_block_is_local_only() {
+        // dst 在 def_block(0) 自己的 term args 里使用 → 同块 → 允许提升
+        let mut f = mk_func();
+        f.blocks[0].term = Term::Jump { target: 1, args: vec![Value::Reg(DST)] };
+        assert!(slot_loads_local_only(&f, SLOT));
+    }
+
+    #[test]
+    fn use_in_branch_args_is_rejected() {
+        // dst 在后继块(1)的 Branch args 中被使用 → 跨块 → 必须拒绝提升
+        let mut f = mk_func();
+        f.blocks[1].term = Term::Branch {
+            cond: 9, then_b: 0, else_b: 0,
+            then_args: vec![Value::Reg(DST)], else_args: vec![],
+        };
+        assert!(!slot_loads_local_only(&f, SLOT), "跨块 Branch 参数使用必须拒绝提升");
+    }
+
+    #[test]
+    fn use_in_return_in_entry_is_local_only() {
+        // dst 在 entry 块的 Return 中使用 → 同块 → 允许提升
+        let mut f = mk_func();
+        f.blocks[0].term = Term::Return { val: Some(Value::Reg(DST)) };
+        assert!(slot_loads_local_only(&f, SLOT));
+    }
+
+    #[test]
+    fn use_in_return_of_other_block_is_rejected() {
+        // dst 在后继块的 Return 中使用 → 跨块 → 拒绝提升
+        let mut f = mk_func();
+        f.blocks[1].term = Term::Return { val: Some(Value::Reg(DST)) };
+        assert!(!slot_loads_local_only(&f, SLOT), "跨块 Return 使用必须拒绝提升");
+    }
+
+    #[test]
+    fn unrelated_slot_is_ignored() {
+        // 检查 SLOT 时，另一个槽的 Load dst 跨块使用不应影响判断
+        let mut f = mk_func();
+        f.blocks[1].insts.push(IrInst::Bin {
+            op: ABin::Add, dst: 12, a: Value::Reg(DST), b: Value::Imm(Imm::I64(2)), ty: IrType::I64,
+        });
+        // SLOT=5 的 Load dst=10 跨块了，若检查别的槽应返回 true
+        assert!(slot_loads_local_only(&f, 999), "无关槽不应被本槽的跨块使用影响");
+    }
+}

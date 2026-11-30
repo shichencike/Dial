@@ -2605,6 +2605,9 @@ Rust 前端与 C Runtime 的代码**尽量只依赖标准库**。任何新引入
 > **v0.4 及之后** 的每个版本相对变更见 [CHANGELOG.md](CHANGELOG.md)——它只记
 > **新增 / 更改 / 破坏性变更 / 修复**；「为什么改 / 实测数据 / 边界在哪」等**理由与证据链**按版本
 > 拆在仓库根 `rationale/<版本>.md`（如 `rationale/v0.95.md`），CHANGELOG 每个版本条目都有链接直达。
+> 跨版本的关键架构裁决另按标准 ADR 格式（背景 / 决策 / 备选 / 证据 / 后果）重组在
+> [`rationale/adr/`](rationale/adr/README.md)——含 Greedy RA 三次证伪 + 一次采纳、
+> M21 mem2reg 正确性修复，便于检索「为什么这么定」。
 > 官网渲染为[版本索引 changelog.html](docx/changelog.html)、`docx/changelog/` 下**每版本变更页**，
 > 以及[理由与证据索引 rationale.html](docx/rationale.html)、`docx/rationale/` 下**每版本理由详情页**
 > （各自的正文与对应 markdown 源文件逐字一致；索引 + 分页是为避免单文件体积过大导致长滚动与移动端加载成本，
