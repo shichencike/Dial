@@ -1810,6 +1810,22 @@ ${DIALC} build "${ODIR}/opt.dial" --backend asm --no-link -o "${ODIR}/def" >/dev
 ${DIALC} build "${ODIR}/opt.dial" --backend asm -O2 --no-link -o "${ODIR}/o2" >/dev/null 2>&1; cp "${ODIR}/opt.s" "${ODIR}/o2.s"
 if cmp -s "${ODIR}/def.s" "${ODIR}/o2.s"; then rpass "asm 后端默认构建与 -O2 逐字节一致（零回归）"
 else rbad "asm 后端默认与 -O2 汇编不一致"; fi
+# v1.23 发版事故固化门禁：M21 promote_readonly_slots 候选槽来自 HashSet，
+# insert(0) 顺序漂移令 Load 顺序跨进程非确定——曾使「默认与 -O2 逐字节一致」
+# 断言偶发红、tag CI 发布 job 被 skip。每个 build 是独立进程（HashMap 随机种子
+# 每次不同），连续多次逐字节比对能稳定捕获任何遍历顺序依赖，把偶然发现变成制度。
+${DIALC} build "${ODIR}/opt.dial" --backend asm -O2 --no-link -o "${ODIR}/detbase" >/dev/null 2>&1
+cp "${ODIR}/opt.s" "${ODIR}/detbase.s"
+det_drift=0
+for _d in 1 2 3 4 5 6 7 8; do
+    ${DIALC} build "${ODIR}/opt.dial" --backend asm -O2 --no-link -o "${ODIR}/det${_d}" >/dev/null 2>&1
+    cmp -s "${ODIR}/detbase.s" "${ODIR}/opt.s" || det_drift=1
+done
+if [ "$det_drift" -eq 0 ]; then
+    rpass "asm 后端跨 9 次独立编译输出逐字节一致（确定性门禁，防 HashMap/HashSet 遍历漂移）"
+else
+    rbad "asm 后端跨进程编译输出不确定（疑似 HashMap/HashSet 遍历顺序依赖）"
+fi
 # O0/O1 禁用 GRA 驻留（无 callee-saved 寄存器），O2/O3 启用。
 # opt.dial 的 add/popcnt 用 export fn（External linkage）：不会被内联/死函数消除
 # 删掉，.s 里保留独立函数体供 GRA 形态观察（否则 O2 内联后消除，只剩 main）。
