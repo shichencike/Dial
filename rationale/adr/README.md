@@ -14,6 +14,7 @@
 | [0003](0003-cross-block-invariant-pin.md) | 跨块 invariant 固定 pin + 线性扫描混合 | ❌ 拒绝 | M33 | 2026-11-28 |
 | [0004](0004-global-greedy-ra-adopt.md) | 完整全局 Greedy RA + emit 状态机重构 | ✅ 采纳并默认启用 | M34 | 2026-11-28 |
 | [0005](0005-m21-mem2reg-guard.md) | 发版 correctness：M21 mem2reg 护栏修复 | ✅ 采纳（缺陷修复） | v1.23 门禁 | 2026-11-29 |
+| [0006](0006-asm-foreach-struct-unbox.md) | asm foreach struct 元素解箱 + 借用字段不释放 | ✅ 采纳（缺陷修复） | v1.23 后真实负载 | 2026-12-01 |
 
 ## 裁决口径（贯穿全部 ADR）
 

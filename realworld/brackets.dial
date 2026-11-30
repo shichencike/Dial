@@ -1,0 +1,41 @@
+// 真实负载 #5：括号匹配校验器（解析器 / 编译器前端领域）
+//
+// 检验目标：字符串 substring 逐字符扫描 / 字符串数组栈 push+pop /
+//          自定义判定函数 / foreach 遍历 / 短路分支 / 确定性输出。
+// 对一组固定表达式校验括号是否成对且嵌套正确。
+
+fn opening_of(c: string): string {
+    if (c == ")") { return "("; }
+    if (c == "]") { return "["; }
+    if (c == "}") { return "{"; }
+    return "";
+}
+
+fn balanced(s: string): int {
+    var st: string[] = [];
+    var i: int = 0;
+    while (i < s.length()) {
+        var c: string = s.substring(i, i + 1);
+        if (c == "(" or c == "[" or c == "{") {
+            st.push(c);
+        } else {
+            var want: string = opening_of(c);
+            if (want != "") {
+                if (st.length() == 0) { return 0; }
+                var top: string = st.pop();
+                if (top != want) { return 0; }
+            }
+        }
+        i += 1;
+    }
+    if (st.length() == 0) { return 1; }
+    return 0;
+}
+
+fn main(): int {
+    var cases: string[] = ["(a+b)", "([{}])", "(a]", "((()", ")", "no brackets"];
+    for (c in cases) {
+        print(c + "=" + str(balanced(c)));
+    }
+    return 0;
+}

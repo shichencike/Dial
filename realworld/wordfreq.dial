@@ -1,0 +1,46 @@
+// 真实负载 #1：词频统计器（文本处理领域）
+//
+// 检验目标：字符串 split / 数组遍历 / map 计数 / 多函数协作 / 确定性输出。
+// 输入是一段固定文本（不依赖外部文件，保证任何环境可复现）。
+// 统计每个单词出现次数，按首次出现顺序输出，便于与黄金文件逐字节比对。
+
+fn count_words(words: string[]): map<string, int> {
+    var freq: map<string, int> = new_kv_map();
+    for (w in words) {
+        var key: string = w.trim();
+        if (key.length() == 0) { continue; }
+        if (freq.contains(key)) {
+            var old: int = freq.get(key);
+            freq.put(key, old + 1);
+        } else {
+            freq.put(key, 1);
+        }
+    }
+    return freq;
+}
+
+fn report(words: string[], freq: map<string, int>): void {
+    // 按首次出现顺序去重输出（不重复打印同一个词）
+    var seen: map<string, int> = new_kv_map();
+    for (w in words) {
+        var key: string = w.trim();
+        if (key.length() == 0) { continue; }
+        if (!seen.contains(key)) {
+            seen.put(key, 1);
+            print(key + "=" + str(freq.get(key)));
+        }
+    }
+}
+
+fn main(): int {
+    var text: string = "the quick brown fox jumps over the lazy dog "
+                     + "the dog barks and the fox runs the quick quick fox";
+    var words: string[] = text.split(" ");
+    print("WORD_COUNT=" + str(words.length()));
+
+    var freq: map<string, int> = count_words(words);
+    report(words, freq);
+
+    print("DISTINCT=" + str(freq.size()));
+    return 0;
+}

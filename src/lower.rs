@@ -1333,8 +1333,21 @@ impl<'a> Lower<'a> {
                 self.emit(IrInst::Store { ptr: idx_slot, val: Value::Imm(Imm::I64(0)), ty: IrType::I64 });
                 let len = self.new_reg(IrType::I64);
                 self.emit(IrInst::Call { dst: Some(len), func: "dial_array_length".to_string(), args: vec![arr_v], arg_tys: vec![IrType::Handle], ret_ty: IrType::I64, linkage: CallLink::Runtime });
-                let val_slot = self.emit_alloca(IrType::I64);
-                self.declare(value, Local { ptr: val_slot, ty: IrType::I64, dt: elem_dt, is_handle: false, moved: false });
+                // struct 元素必须落在「结构体大小的槽」里：dial_array_get 返回的是
+                // 元素 box 的 payload 指针位模式（i64），若像标量一样存进 8 字节槽，
+                // Expr::Var 对 struct 返回 l.ptr（槽地址）就会多一层间接，字段读取拿到
+                // 指针位模式而非内容区 → asm 后端 AVG/MIN/MAX 全错（LLVM 正确）。
+                // 对齐 LLVM codegen.rs:3271/3301：v_ptr 按 elem_t 分配，from_elem_bits
+                // 把 bits 解箱成 struct 值副本后存入。
+                let elem_is_struct = matches!(elem_dt, Type::Struct(_));
+                let val_ty = if elem_is_struct { reg_ir(&elem_dt) } else { IrType::I64 };
+                let val_slot = self.emit_alloca(val_ty.clone());
+                // moved=true（仅 struct）：迭代变量是数组 box 内容的**借用副本**——
+                // memcpy 出字段指针但没有 +1。若 moved=false，leave_scope 的
+                // release_scope 会 StructRelease 这些字段，把数组 box 持有的引用
+                // 提前释放，后续迭代读到被复用内存（动态字段输出串值，LLVM 正确）。
+                // 对齐 LLVM codegen.rs:3298 把 foreach 元素标记为已移动（不释放）。
+                self.declare(value, Local { ptr: val_slot, ty: val_ty, dt: elem_dt.clone(), is_handle: false, moved: elem_is_struct });
                 let header = self.new_block(Vec::new());
                 let body_b = self.new_block(Vec::new());
                 // continue 目标为独立自增块（同 Stmt::For）：continue 跳过 body 尾部的
@@ -1354,7 +1367,13 @@ impl<'a> Lower<'a> {
                 self.loops.push((inc_b, exit, body_depth));
                 let vv = self.new_reg(IrType::I64);
                 self.emit(IrInst::Call { dst: Some(vv), func: "dial_array_get".to_string(), args: vec![arr_v, Value::Reg(iv)], arg_tys: vec![IrType::Handle, IrType::I64], ret_ty: IrType::I64, linkage: CallLink::Runtime });
-                self.emit(IrInst::Store { ptr: val_slot, val: Value::Reg(vv), ty: IrType::I64 });
+                if elem_is_struct {
+                    // 解箱：bits 是 box payload 指针，整块拷进值槽；容器仍持有原 box。
+                    let src = self.bits_as_ptr(Value::Reg(vv));
+                    self.emit_memcpy(val_slot, src, self.struct_byte_size(&elem_dt));
+                } else {
+                    self.emit(IrInst::Store { ptr: val_slot, val: Value::Reg(vv), ty: IrType::I64 });
+                }
                 for st in body { self.lower_stmt(st)?; }
                 self.loops.pop();
                 self.leave_scope()?;

@@ -1,0 +1,59 @@
+// 真实负载 #2：学生成绩管理系统（数据管理领域）
+//
+// 检验目标：struct 值语义 / struct 数组 / 多函数协作 / 数组遍历统计 /
+//           sort() 排序 / 分支聚合 / 确定性格式化输出。
+// 用一组固定学生记录，计算平均分、最高最低、及格率，并输出排序后的成绩单。
+
+struct Student {
+    id: int,
+    score: int,
+}
+
+fn avg(students: Student[]): int {
+    var sum: int = 0;
+    for (s in students) { sum += s.score; }
+    return sum / students.length();
+}
+
+fn extremes(students: Student[]): int[] {
+    var lo: int = 1000000;
+    var hi: int = -1000000;
+    for (s in students) {
+        if (s.score < lo) { lo = s.score; }
+        if (s.score > hi) { hi = s.score; }
+    }
+    var r: int[] = [];
+    r.push(lo);
+    r.push(hi);
+    return r;
+}
+
+fn main(): int {
+    var students: Student[] = [];
+    students.push(Student { id: 1001, score: 88 });
+    students.push(Student { id: 1002, score: 92 });
+    students.push(Student { id: 1003, score: 75 });
+    students.push(Student { id: 1004, score: 60 });
+    students.push(Student { id: 1005, score: 47 });
+
+    print("COUNT=" + str(students.length()));
+    print("AVG=" + str(avg(students)));
+
+    var ex: int[] = extremes(students);
+    print("MIN=" + str(ex[0]));
+    print("MAX=" + str(ex[1]));
+
+    var pass: int = 0;
+    for (s in students) {
+        if (s.score >= 60) { pass += 1; }
+    }
+    print("PASS=" + str(pass));
+
+    // 提取成绩到 int[] 排序后输出（struct 数组 sort 仅标量可用）
+    var scores: int[] = [];
+    for (s in students) { scores.push(s.score); }
+    scores.sort();
+    print("SORTED=" + str(scores[0]) + "," + str(scores[1]) + "," + str(scores[2])
+          + "," + str(scores[3]) + "," + str(scores[4]));
+    return 0;
+}

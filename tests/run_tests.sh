@@ -6527,6 +6527,54 @@ else
     fail=1
 fi
 
+# v1.23 后真实负载 grades.dial 暴露：asm 后端 for (s in struct[]) 的迭代变量槽
+# 只存了 8 字节元素 box 指针位模式，而 Expr::Var 对 struct 返回槽地址 → 字段
+# 访问多一层间接，AVG/MIN/MAX/SORTED 全是垃圾（LLVM 正确）。修复后固化此门禁：
+# 函数内 foreach 求和 + 字段读取 + 值副本修改不污染容器 + 动态字段，双后端一致。
+echo "== AQ) struct foreach 元素解箱与值语义回归（asm vs LLVM）=="
+AQDIR="${TMP}/aq"
+mkdir -p "$AQDIR"
+cat > "$AQDIR/sfe.dial" <<'EOF'
+struct S { id: int, score: int, tag: string }
+fn total(arr: S[]): int {
+    var t: int = 0;
+    for (s in arr) { t += s.score; }
+    return t;
+}
+fn main(): int {
+    var arr: S[] = [];
+    arr.push(S { id: 1001, score: 88, tag: str(88) });
+    arr.push(S { id: 1002, score: 92, tag: str(92) });
+    print(str(total(arr)));
+    for (s in arr) {
+        s.score += 1;
+        print(str(s.id) + ":" + str(s.score) + ":" + s.tag);
+    }
+    print(str(arr.get(0).score));
+    return 0;
+}
+EOF
+cat > "$AQDIR/sfe.expected" <<'EOF'
+180
+1001:89:88
+1002:93:92
+88
+EOF
+if ${DIALC} build "$AQDIR/sfe.dial" --backend=asm -o "$AQDIR/sfe_a" >/dev/null 2>&1 \
+   && ${DIALC} build "$AQDIR/sfe.dial" --backend=llvm -o "$AQDIR/sfe_l" >/dev/null 2>&1; then
+    "$AQDIR/sfe_a" > "$AQDIR/sfe_a.out" 2>&1; _aqa=$?
+    "$AQDIR/sfe_l" > "$AQDIR/sfe_l.out" 2>&1; _aql=$?
+    if [ "$_aqa" -eq 0 ] && [ "$_aql" -eq 0 ] \
+       && diff -q "$AQDIR/sfe_a.out" "$AQDIR/sfe_l.out" >/dev/null \
+       && diff -q "$AQDIR/sfe_a.out" "$AQDIR/sfe.expected" >/dev/null; then
+        rpass "AQ struct foreach 字段解箱/值副本/双后端一致"
+    else
+        rbad "AQ struct foreach 输出不一致 (asm_rc=$_aqa llvm_rc=$_aql)"
+    fi
+else
+    rbad "AQ struct foreach 双后端编译失败"
+fi
+
 echo
 if [ $fail -eq 0 ]; then
     echo "== 全部测试通过 ✅ =="

@@ -20,6 +20,27 @@
 
 ---
 
+## [Unreleased] — 2026-12-01
+
+### Fixed（v1.23 后真实负载发现的 asm 后端 correctness 缺陷）
+- **asm 后端 `for (x in struct[])` 字段读取全错**：迭代变量槽此前固定 8 字节 I64，
+  只存 `dial_array_get` 返回的元素 box payload 指针位模式；而 `Expr::Var` 对 struct
+  直接返回槽地址（指针语义），于是 `s.score` 的字段基址多了一层间接，读到的是指针
+  位模式而非内容区。真实负载 `realworld/grades.dial` 的 AVG/MIN/MAX/SORTED 全为垃圾
+  （LLVM 后端一直正确）。修复两处、对齐 LLVM `codegen.rs:3271/3301/3298`：① struct
+  元素槽改为 `reg_ir(elem_dt)`（结构体实际大小），bits 经 `bits_as_ptr` 解箱后整块
+  memcpy 进值槽；② 迭代变量 `Local.moved = elem_is_struct`，避免 `leave_scope` 的
+  `StructRelease` 误放数组 box 持有的字段引用（动态 string 字段会变悬垂，输出串到
+  被复用内存）。新增 `tests/run_tests.sh` AQ 门禁：函数内 foreach 求和 + 字段读写 +
+  值副本不污染容器 + 动态字段，双后端逐字节一致。1139 项全绿。
+
+### 新增（真实应用负载）
+- `realworld/` 新增 5 个不同领域的端到端程序：词频统计（文本/字符串 map）、学生成绩
+  管理（struct 数组/值语义，即暴露上述 bug 的负载）、并查集连通分量（图算法）、
+  日志分析（文件 I/O）、括号匹配（解析器/栈）。均只依赖固定输入，任何环境可复现。
+
+---
+
 ## [v1.23] — 2026-11-29
 
 > 本版是「asm 后端性能优化 + LLVM 成熟 pass 借鉴 + 全局 Greedy RA」的交付版本：
