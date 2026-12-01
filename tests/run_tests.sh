@@ -6575,6 +6575,59 @@ else
     rbad "AQ struct foreach 双后端编译失败"
 fi
 
+# AS) asm StructRelease/StructRetain 多句柄字段基址存活回归。
+# 缺陷：inst_struct_arc 把结构体基址只加载一次到 g2()（x86-64 r10 / AArch64 x10，
+# 均 caller-saved），循环里连续 call 各字段 ARC 函数时第一次 call 破坏基址寄存器，
+# 第二个字段从残留值取址 → 释放垃圾指针 SIGSEGV。单字段只有一次 call 不触发。
+# 触发条件：struct ≥2 句柄字段 + 字段级写回；LLVM 一直正确。修复为每字段前重新 lg 基址。
+# 三用例覆盖：首字段数组写回、三字段混合类型逐一写回、struct 值副本多字段 retain/release。
+echo "== AS) struct 多句柄字段 ARC 基址存活回归（asm vs LLVM）=="
+ASDIR="${TMP}/as"
+mkdir -p "$ASDIR"
+cat > "$ASDIR/mf.dial" <<'EOF'
+struct B { a: string[] = [], b: int[] = [] }
+struct C { tags: string[] = [], nums: int[] = [], name: string = "" }
+fn snap(x: B): int {
+    var y: B = x;
+    var t: int[] = y.b; t.push(9); y.b = t;
+    return y.b.get(0) + y.a.length();
+}
+fn main(): int {
+    var a0: string[] = []; var b0: int[] = [];
+    var x: B = B{ a: a0, b: b0 };
+    var t: string[] = x.a; t.push("Q"); x.a = t;
+    print("A=" + x.a.get(0) + " B=" + str(x.b.length()));
+    var t0: string[] = []; var n0: int[] = [];
+    var c: C = C{ tags: t0, nums: n0, name: "ok" };
+    var ts: string[] = c.tags; ts.push("X"); c.tags = ts;
+    var ns: int[] = c.nums; ns.push(7); c.nums = ns;
+    print("T=" + c.tags.get(0) + " N=" + str(c.nums.get(0)) + " M=" + c.name);
+    var sb: string[] = []; sb.push("z");
+    var bx: B = B{ a: sb, b: b0 };
+    print("R=" + str(snap(bx)) + " ORIG=" + str(bx.b.length()));
+    return 0;
+}
+EOF
+cat > "$ASDIR/mf.expected" <<'EOF'
+A=Q B=0
+T=X N=7 M=ok
+R=10 ORIG=0
+EOF
+if ${DIALC} build "$ASDIR/mf.dial" --backend=asm -o "$ASDIR/mf_a" >/dev/null 2>&1 \
+   && ${DIALC} build "$ASDIR/mf.dial" --backend=llvm -o "$ASDIR/mf_l" >/dev/null 2>&1; then
+    "$ASDIR/mf_a" > "$ASDIR/mf_a.out" 2>&1; _asa=$?
+    "$ASDIR/mf_l" > "$ASDIR/mf_l.out" 2>&1; _asl=$?
+    if [ "$_asa" -eq 0 ] && [ "$_asl" -eq 0 ] \
+       && diff -q "$ASDIR/mf_a.out" "$ASDIR/mf_l.out" >/dev/null \
+       && diff -q "$ASDIR/mf_a.out" "$ASDIR/mf.expected" >/dev/null; then
+        rpass "AS struct 多句柄字段 ARC 基址存活/双后端一致"
+    else
+        rbad "AS struct 多字段 ARC 输出不一致 (asm_rc=$_asa llvm_rc=$_asl)"
+    fi
+else
+    rbad "AS struct 多字段 ARC 双后端编译失败"
+fi
+
 # v1.23 后按用户要求补齐「真实应用负载」——多领域、固定输入、可复现。
 # 每个负载既要比对 .expected（锁定正确语义），又要 asm/LLVM 双后端逐字节一致
 # （锁定后端对等）；pipeline 是并发程序，只在收齐后做可交换聚合，输出确定。

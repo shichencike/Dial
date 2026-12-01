@@ -15,8 +15,11 @@
 > 借用字段不释放）并固化 AQ 双后端门禁；随后按用户「性能已够看、只补真实负载」的
 > 要求扩到 16 个领域（加财务报表/矩阵乘法/容错配置/并发流水线/裸内存 FFI/定时器超时/
 > 嵌套异常+并发/深层嵌套结构/文件异常/packed 导出/窄宽度 FFI），固化为 AR 门禁
-> （预期输出 + 双后端一致 + 并发稳定性 + FFI C 桥按需构建），全量 **1158 ✅ / 0 ❌**。
-> 裁决见 [ADR-0006](rationale/adr/0006-asm-foreach-struct-unbox.md)。
+> （预期输出 + 双后端一致 + 并发稳定性 + FFI C 桥按需构建）。
+> `nested.dial` 暴露的 struct 多句柄字段 ARC 释放 SIGSEGV 已治根（`inst_struct_arc`
+> 把 caller-saved 基址寄存器在每字段 call 前重新加载），新增 AS 门禁，
+> 全量 **1159 ✅ / 0 ❌**。裁决见 [ADR-0006](rationale/adr/0006-asm-foreach-struct-unbox.md)
+> 与 [缺陷档案](rationale/defect-asm-struct-array-field-rc.md)。
 > **待办缺陷**：第三批负载期间暴露 asm 后端「struct 首字段为数组 + 字段写回」双重释放
 > （LLVM 正确），已用 `nested.dial` 安全模式规避、门禁绿，但 bug 本身未修复；
 > 详见 [缺陷档案](rationale/defect-asm-struct-array-field-rc.md)。

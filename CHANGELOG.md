@@ -55,13 +55,21 @@
   参数/返回/多参数 + 显式转换铁律）。共 16 领域。两个 FFI 负载各配自包含 C 桥
   （`bridge_pkt.c` / `bridge_narrow.c`），AR 门禁缺 cc/ar 时自动跳过、构建产物运行后清理。
 
-### 已知缺陷（本轮暴露，待下一轮治根）
-- **asm 后端：struct 首字段为数组时，从字段取出→push→写回会双重释放**。最小复现：
-  `struct B { tags: string[] = [], nums: int[] = [] }; var b = B{...}; var t = b.tags;
-  t.push("A"); b.tags = t;` → asm SIGSEGV（`dial_array_release` 收到垃圾指针），LLVM
-  正确。二分结论：交换字段顺序或"构造前 push"均规避，故缺陷跟随**第一字段 offset 0
-  为数组**的情形，非类型本身；三个优化级别（O0/O2/O3）均复现。`nested.dial` 刻意采用
-  安全模式（首字段 string + 构造前 push），门禁绿，但 Bug 本身尚未修复。
+- **asm 后端 struct 多句柄字段 ARC 释放 SIGSEGV（已修复）**：上一轮由 `nested.dial`
+  暴露、本轮治根。表现：`struct B { a: string[] = [], b: int[] = [] }` 从字段取出→
+  push→写回，或任意含 ≥2 句柄字段的 struct 退出作用域时，asm 确定性 SIGSEGV
+  （`dial_array_release` 收到垃圾指针），LLVM 一直正确；O0/O2/O3 均复现。
+  **真正根因**（gdb 观察点 + 汇编对账锁定，推翻上一轮"双重释放/首字段 offset 0"的
+  臆测）：`src/codegen_asm.rs` 的 `inst_struct_arc` 把结构体基址只加载到 `g2()`
+  （x86-64 `r10` / AArch64 `x10`，均为 **caller-saved**）一次，循环里连续 `call`
+  各字段 ARC 函数时，第一次 call 破坏了基址寄存器，第二次字段读取从残留值取址 →
+  释放垃圾指针。崩溃与"首字段类型""写回字段位置"无关，只取决于是否有 ≥2 个需 ARC
+  的字段连续释放；上一轮观察到的"交换字段顺序/构造前 push 可规避"只是改变了栈上
+  残留值的偶然可读性，并非稳定规避。修复：把基址 `lg` 移进循环、每个需 ARC 字段前
+  重新加载（单字段指令序列逐字节不变，既有 checksum 不受影响）。新增 `tests/run_tests.sh`
+  AS 门禁：首字段数组写回 + 三字段混合类型逐一写回 + struct 值副本多字段 retain/release，
+  双后端一致。全量 1159 ✅ / 0 ❌。详见
+  [缺陷档案](rationale/defect-asm-struct-array-field-rc.md)（已更新为已修复）。
 
 ---
 

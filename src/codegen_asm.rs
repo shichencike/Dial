@@ -4001,9 +4001,15 @@ impl<'a> FnEmit<'a> {
             Some((f, _)) => f.clone(), None => return,
         };
         let a = self.g2().to_string();
-        self.lg(Value::Reg(ptr), &a); // 结构体基址
         for (idx, (_, ft)) in fields.iter().enumerate() {
             let k = match handle_arc_kind(ft) { Some(k) => k, None => continue };
+            // 每个需 ARC 的字段前都重新加载结构体基址到 a。
+            // a = g2()（x86-64 r10 / AArch64 x10）是 caller-saved 临时寄存器，
+            // 上一次 do_call（ARC 函数）不保证保留它；只在循环外加载一次会导致
+            // 多字段 struct 的第二个字段从被破坏的 a 取基址 → 释放垃圾指针 SIGSEGV。
+            // ptr 是跨 call 存活的 vreg（槽/驻留位有效），每次 lg 都能取回正确基址。
+            // 单字段场景指令序列与修复前逐字节一致，不影响既有 checksum。
+            self.lg(Value::Reg(ptr), &a); // 结构体基址（每字段重新加载）
             let off = offs.get(idx).copied().unwrap_or(0);
             let sym = arc_symbol(k, retain);
             let arg = self.target.int_arg_regs()[0].to_string();
