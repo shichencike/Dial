@@ -1,0 +1,65 @@
+// 真实负载 #8：健壮配置解析（错误处理 / 容错领域）
+//
+// 检验目标：try/catch 可恢复异常 / throw Error / Error ARC / parse_int 严格解析 /
+//          with 自动释放 / 文件不存在时的 Fail-Soft / 混合正常与异常路径。
+// 解析一批「key=value」配置行，非法整数值抛异常被捕获，跳过并计数。
+
+fn find_eq(s: string): int {
+    var i: int = 0;
+    while (i < s.length()) {
+        if (s.substring(i, i + 1) == "=") { return i; }
+        i += 1;
+    }
+    return -1;
+}
+
+fn parse_entry(line: string): int {
+    // 约定：-1 表示解析失败（throw 必须在 try 词法块内，故由调用方抛）。
+    var pos: int = find_eq(line);
+    if (pos < 0) { return -1; }
+    var val: string = line.substring(pos + 1, line.length());
+    if (!is_int(val)) { return -1; }
+    return parse_int(val);
+}
+
+fn main(): int {
+    var lines: string[] = [
+        "timeout=30",
+        "workers=8",
+        " Retries=abc ",
+        "maxconn=100",
+        "badline-no-equals",
+        "port=8080"
+    ];
+
+    var got: int = 0;
+    var rejected: int = 0;
+    var sum: int = 0;
+
+    for (line in lines) {
+        try {
+            var v: int = parse_entry(line);
+            if (v < 0) { throw Error("bad line: " + line); }
+            got += 1;
+            sum += v;
+        } catch e {
+            rejected += 1;
+            print("REJECT " + e.msg());
+        }
+    }
+
+    print("ACCEPTED=" + str(got));
+    print("REJECTED=" + str(rejected));
+    print("SUM=" + str(sum));
+
+    // 文件不存在：with + 异常路径，验证 Fail-Soft 不中断进程
+    try {
+        with open("/tmp/dialc_realworld_no_such_config.cfg", "r") as f {
+            var _: string = read_all(f);
+        }
+        print("FILE=unexpected");
+    } catch e {
+        print("FILE=missing-caught");
+    }
+    return 0;
+}

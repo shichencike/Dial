@@ -1,0 +1,50 @@
+// 真实负载 #9：并发流水线（多核任务处理领域）
+//
+// 检验目标：spawn / join 线程 / channel<string> 消息传递 / move_to 所有权移交 /
+//          recv 阻塞收集 / 并发结果的确定性聚合（加法可交换）。
+// 6 个 worker 并行把各自任务串映射为整数，主线程收齐后求总和与计数。
+
+fn digit_sum(s: string): int {
+    var i: int = 0;
+    var acc: int = 0;
+    while (i < s.length()) {
+        var code: int = s.char_at(i);
+        acc += code - 48; // 任务串仅含 ASCII 数字
+        i += 1;
+    }
+    return acc;
+}
+
+fn worker(task: string, ch: channel<string>): void {
+    var result: string = str(digit_sum(task));
+    move_to(result, ch);
+}
+
+fn main(): int {
+    var ch: channel<string> = channel(8);
+    var tasks: string[] = ["135", "246", "357", "468", "579", "680"];
+
+    // 派生 6 个 worker；thread 句柄留到收齐后 join。
+    let t0: thread = spawn(worker, tasks[0], ch);
+    let t1: thread = spawn(worker, tasks[1], ch);
+    let t2: thread = spawn(worker, tasks[2], ch);
+    let t3: thread = spawn(worker, tasks[3], ch);
+    let t4: thread = spawn(worker, tasks[4], ch);
+    let t5: thread = spawn(worker, tasks[5], ch);
+
+    // 收 6 条结果并聚合（顺序不确定但求和确定）。
+    var sum: int = 0;
+    var count: int = 0;
+    while (count < 6) {
+        var line: string = recv(ch);
+        sum += parse_int(line);
+        count += 1;
+    }
+
+    join(t0); join(t1); join(t2); join(t3); join(t4); join(t5);
+    close(ch);
+
+    print("WORKERS=" + str(count));
+    print("SUM=" + str(sum));
+    return 0;
+}

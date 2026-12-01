@@ -1,0 +1,64 @@
+// 真实负载 #6：销售报表聚合（财务 / 报表领域）
+//
+// 检验目标：CSV 字符串 split / parse_float / format_float / 字符串键 kvmap
+//          聚合 / foreach 遍历 map / 确定性排序输出 / 多函数协作。
+// 固定一批「地区,销售额」记录，按地区汇总金额，输出合计与占比。
+
+fn classify(amount: float): string {
+    if (amount >= 1000.0) { return "HIGH"; }
+    if (amount >= 300.0) { return "MID"; }
+    return "LOW";
+}
+
+fn total_of(m: map<string, float>): float {
+    var sum: float = 0.0;
+    for (k, v in m) { sum += v; }
+    return sum;
+}
+
+fn main(): int {
+    // CSV 行：region,amount
+    var rows: string[] = [
+        "east,1200.50",
+        "west,450.25",
+        "east,80.00",
+        "north,310.75",
+        "west,220.00",
+        "south,1500.00",
+        "north,90.50"
+    ];
+
+    var by_region: map<string, float> = new_kv_map();
+    var n: int = 0;
+    while (n < rows.length()) {
+        var cols: string[] = rows[n].split(",");
+        var region: string = cols[0];
+        var amount: float = parse_float(cols[1]);
+        if (by_region.contains(region)) {
+            var old: float = by_region.get(region);
+            by_region.put(region, old + amount);
+        } else {
+            by_region.put(region, amount);
+        }
+        n += 1;
+    }
+
+    var total: float = total_of(by_region);
+    print("ROWS=" + str(n));
+    print("TOTAL=" + format_float(total, 2));
+    print("REGIONS=" + str(by_region.size()));
+
+    // 按首次出现顺序输出各地区小计、等级与占比（×10000 后取整数避免浮点打印差异）
+    var seen: map<string, int> = new_kv_map();
+    for (row in rows) {
+        var cols: string[] = row.split(",");
+        var region: string = cols[0];
+        if (!seen.contains(region)) {
+            seen.put(region, 1);
+            var v: float = by_region.get(region);
+            var share: int = float_to_int(v * 10000.0 / total);
+            print(region + "=" + format_float(v, 2) + "/" + classify(v) + "/" + str(share));
+        }
+    }
+    return 0;
+}

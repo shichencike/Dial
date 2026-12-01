@@ -1,0 +1,6 @@
+REJECT bad line:  Retries=abc 
+REJECT bad line: badline-no-equals
+ACCEPTED=4
+REJECTED=2
+SUM=8218
+FILE=missing-caught

@@ -1,0 +1,53 @@
+// 真实负载 #7：矩阵乘法（数值计算 / 科学计算领域）
+//
+// 检验目标：float[] 扁平矩阵 / 嵌套循环 / 下标读写 / 浮点 accumulator /
+//          format_float 定点输出 / 数组按值传参与 COW / 多函数协作。
+// 固定 2×3 与 3×2 矩阵相乘，输出 2×2 结果并附迹（对角线之和）。
+
+fn at(m: float[], cols: int, r: int, c: int): float {
+    return m[r * cols + c];
+}
+
+fn set(m: float[], cols: int, r: int, c: int, v: float): float[] {
+    m[r * cols + c] = v;
+    return m;
+}
+
+fn multiply(a: float[], b: float[], ar: int, ac: int, bc: int): float[] {
+    var out: float[] = [];
+    var i: int = 0;
+    while (i < ar * bc) { out.push(0.0); i += 1; }
+    i = 0;
+    while (i < ar) {
+        var j: int = 0;
+        while (j < bc) {
+            var sum: float = 0.0;
+            var k: int = 0;
+            while (k < ac) {
+                sum += at(a, ac, i, k) * at(b, bc, k, j);
+                k += 1;
+            }
+            out = set(out, bc, i, j, sum);
+            j += 1;
+        }
+        i += 1;
+    }
+    return out;
+}
+
+fn main(): int {
+    // A = [[1.5, 2.0, 3.0], [4.0, 5.5, 6.0]]
+    var a: float[] = [1.5, 2.0, 3.0, 4.0, 5.5, 6.0];
+    // B = [[7.0, 8.0], [9.5, 10.0], [11.0, 12.5]]
+    var b: float[] = [7.0, 8.0, 9.5, 10.0, 11.0, 12.5];
+
+    var c: float[] = multiply(a, b, 2, 3, 2);
+    var trace: float = at(c, 2, 0, 0) + at(c, 2, 1, 1);
+
+    print("C00=" + format_float(at(c, 2, 0, 0), 2));
+    print("C01=" + format_float(at(c, 2, 0, 1), 2));
+    print("C10=" + format_float(at(c, 2, 1, 0), 2));
+    print("C11=" + format_float(at(c, 2, 1, 1), 2));
+    print("TRACE=" + format_float(trace, 2));
+    return 0;
+}
