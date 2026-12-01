@@ -1,0 +1,60 @@
+// 真实负载 #10：裸内存缓冲区与 C 互操作（系统底层 / FFI 领域）
+//
+// 检验目标：raw_alloc/raw_free / rawptr<byte> 与 rawptr<int> 视图强制转换 /
+//          指针算术 offset / &取栈变量地址 / *解引用 / libc extern 直调
+//          （strlen / memcmp / atoi）/ 字节与 int 互转 / 手动内存管理。
+//
+// 场景：模拟一个网络包解析——把头部（magic + length）与载荷写进裸缓冲区，
+//       用 C 函数做字节比较，再按 int 视图读回长度字段做校验。
+
+extern fn strlen(s: rawptr<byte>): int;
+extern fn memcmp(a: rawptr<byte>, b: rawptr<byte>, n: int): int;
+extern fn atoi(s: rawptr<byte>): int;
+
+fn write_bytes(buf: rawptr<byte>, text: string, n: int): void {
+    var src: rawptr<byte> = ptr_cast<rawptr<byte>>(text);
+    var i: int = 0;
+    while (i < n) {
+        var dst_i: rawptr<byte> = buf.offset(i);
+        *dst_i = *(src.offset(i));
+        i += 1;
+    }
+}
+
+fn main(): int {
+    // 32 字节包缓冲：前 8 字节 magic，接下来 8 字节 length(int)，余下载荷。
+    var buf: rawptr<byte> = raw_alloc(32);
+
+    var magic: string = "DIALPKT";
+    write_bytes(buf, magic, 7);
+    var term0: rawptr<byte> = buf.offset(7);
+    *term0 = int_to_byte(0); // C 字符串结尾
+
+    var hdr: rawptr<byte> = buf.offset(8);
+    var ip: rawptr<int> = ptr_cast<rawptr<int>>(hdr);
+    *ip = 5;
+    print("LEN=" + str(*ip));
+
+    // 载荷区写 "12345"，用 C atoi 读出整数。
+    var payload: string = "12345";
+    var pay: rawptr<byte> = buf.offset(16);
+    write_bytes(pay, payload, 5);
+    var term1: rawptr<byte> = pay.offset(5);
+    *term1 = int_to_byte(0);
+    print("PAYLOAD_INT=" + str(atoi(pay)));
+
+    // C strlen / memcmp：比较 magic 是否写入正确。
+    print("MAGIC_LEN=" + str(strlen(buf)));
+    var ref: string = "DIALPKT";
+    var refp: rawptr<byte> = ptr_cast<rawptr<byte>>(ref);
+    print("MAGIC_EQ=", memcmp(buf, refp, 7) == 0);
+
+    // 取栈变量地址，经裸指针改写（验证 & 与 * 的配合）。
+    var counter: int = 41;
+    var cp: rawptr<int> = &counter;
+    *cp = *cp + 1;
+    print("COUNTER=" + str(counter));
+
+    raw_free(buf);
+    return 0;
+}

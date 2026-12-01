@@ -40,8 +40,13 @@
   的负载）、并查集连通分量（图算法）、日志分析（文件 I/O）、括号匹配（解析器/栈）、
   销售报表（财务/CSV+浮点格式化+字符串键 kvmap）、矩阵乘法（数值计算/浮点扁平矩阵）、
   健壮配置解析（容错/try-catch+严格解析）、并发流水线（多核/channel+spawn）。
-- `tests/run_tests.sh` 新增 AR 门禁：9 个负载逐一比对 `.expected` 且 asm/LLVM 双后端
-  逐字节一致；并发负载额外做 10 次运行输出稳定性检查（捕获竞态/悬垂）。
+- **第二批（用户批准的三个薄弱领域）**：裸内存/C 互操作（`rawbuf.dial`：`raw_alloc`
+  + `ptr_cast` 视图 + `offset` 指针算术 + `&` 取址 + libc `strlen`/`memcmp`/`atoi`
+  extern 直调）、定时器/超时（`timeout.dial`：`select` 超时 + `default` + 延迟线程）、
+  嵌套异常+并发（`concerr.dial`：线程内 try/catch + 错误摘要经 channel 跨线程移交 +
+  主线程嵌套 try-catch 分类）。共 12 领域。
+- `tests/run_tests.sh` 新增 AR 门禁：12 个负载逐一比对 `.expected` 且 asm/LLVM 双后端
+  逐字节一致；并发负载（pipeline/concerr）额外做 10 次运行输出稳定性检查（捕获竞态/悬垂）。
 
 ---
 

@@ -1,0 +1,76 @@
+// 真实负载 #12：并发错误传播 + 嵌套异常分类（容错 / 并发组合领域）
+//
+// 检验目标：线程内 try/catch / throw Error / 错误摘要经 channel 跨线程移交 /
+//          主线程嵌套 try-catch（外层粗分类 + 内层细分）/ ARC 在并发路径上不崩 /
+//          确定性聚合输出。
+//
+// 场景：3 个 worker 各自处理一个任务；有的成功、有的抛错。worker 把结果或错误
+//       摘要统一编码成字符串送回；主线程收齐后用嵌套 try/catch 分门别类统计。
+
+fn divide(a: int, b: int): int {
+    try {
+        if (b == 0) { throw Error("division by zero"); }
+        return a / b;
+    } catch e {
+        return -1; // 错误路径哨兵
+    }
+}
+
+fn worker(tag: string, a: int, b: int, ch: channel<string>): void {
+    var result: string = "";
+    if (b == 0) {
+        result = "ERR|" + tag + "|divzero";
+    } else {
+        var v: int = divide(a, b);
+        result = "OK|" + tag + "|" + str(v);
+    }
+    move_to(result, ch);
+}
+
+fn classify(msg: string): string {
+    try {
+        var parts: string[] = msg.split("|");
+        if (parts[0] == "ERR") {
+            // 内层 try：对错误子类再细分（嵌套异常语义）
+            try {
+                if (parts[2] == "divzero") { throw Error("DIVZERO"); }
+                throw Error("OTHER");
+            } catch inner {
+                return "E:" + inner.msg();
+            }
+        }
+        return "OK:" + parts[1];
+    } catch outer {
+        return "BAD:" + outer.msg();
+    }
+}
+
+fn main(): int {
+    let ch: channel<string> = channel(4);
+    let t0: thread = spawn(worker, "a", 84, 2, ch);
+    let t1: thread = spawn(worker, "b", 50, 0, ch);
+    let t2: thread = spawn(worker, "c", 99, 3, ch);
+
+    // 并发完成顺序不确定，故只做与顺序无关的聚合计数。
+    var ok: int = 0;
+    var err: int = 0;
+    var divzero: int = 0;
+    var i: int = 0;
+    while (i < 3) {
+        var msg: string = recv(ch);
+        var kind: string = classify(msg);
+        if (kind.starts_with("OK")) {
+            ok += 1;
+        } else {
+            err += 1;
+            if (kind == "E:DIVZERO") { divzero += 1; }
+        }
+        i += 1;
+    }
+
+    join(t0); join(t1); join(t2);
+    close(ch);
+
+    print("OK=" + str(ok) + " ERR=" + str(err) + " DIVZERO=" + str(divzero));
+    return 0;
+}

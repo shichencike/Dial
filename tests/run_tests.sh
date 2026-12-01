@@ -6578,10 +6578,10 @@ fi
 # v1.23 后按用户要求补齐「真实应用负载」——多领域、固定输入、可复现。
 # 每个负载既要比对 .expected（锁定正确语义），又要 asm/LLVM 双后端逐字节一致
 # （锁定后端对等）；pipeline 是并发程序，只在收齐后做可交换聚合，输出确定。
-echo "== AR) 真实应用负载（9 领域：文本/数据/图/IO/解析/财务/数值/容错/并发）=="
+echo "== AR) 真实应用负载（12 领域：文本/数据/图/IO/解析/财务/数值/容错/并发/裸内存/超时/并发异常）=="
 AR_DIR="${TMP}/ar"
 mkdir -p "$AR_DIR"
-for rw in wordfreq grades unionfind logstats brackets sales matmul config pipeline; do
+for rw in wordfreq grades unionfind logstats brackets sales matmul config pipeline rawbuf timeout concerr; do
     if ${DIALC} build "realworld/${rw}.dial" --backend=asm -o "$AR_DIR/${rw}_a" >/dev/null 2>&1 \
        && ${DIALC} build "realworld/${rw}.dial" --backend=llvm -o "$AR_DIR/${rw}_l" >/dev/null 2>&1; then
         "$AR_DIR/${rw}_a" > "$AR_DIR/${rw}_a.out" 2>&1; _ara=$?
@@ -6597,24 +6597,27 @@ for rw in wordfreq grades unionfind logstats brackets sales matmul config pipeli
         rbad "AR ${rw} 双后端编译失败"
     fi
 done
-# pipeline 并发确定性：连续 10 次运行输出须与首次一致（捕获竞态/悬垂）。
-if [ -x "$AR_DIR/pipeline_a" ]; then
-    _arp_base=$("$AR_DIR/pipeline_a" 2>&1)
-    _arp_drift=0
-    _arp_i=0
-    while [ $_arp_i -lt 10 ]; do
-        _arp_now=$("$AR_DIR/pipeline_a" 2>&1)
-        [ "$_arp_now" = "$_arp_base" ] || { _arp_drift=1; break; }
-        _arp_i=$((_arp_i + 1))
-    done
-    if [ $_arp_drift -eq 0 ]; then
-        rpass "AR pipeline 10 次并发运行输出稳定"
+# 并发负载确定性：pipeline / concerr 连续 10 次运行输出须与首次一致（捕获竞态/悬垂）。
+# timeout 依赖真实 sleep/超时，分支输出已由 .expected 锁定，不做重复运行。
+for rw in pipeline concerr; do
+    if [ -x "$AR_DIR/${rw}_a" ]; then
+        _arp_base=$("$AR_DIR/${rw}_a" 2>&1)
+        _arp_drift=0
+        _arp_i=0
+        while [ $_arp_i -lt 10 ]; do
+            _arp_now=$("$AR_DIR/${rw}_a" 2>&1)
+            [ "$_arp_now" = "$_arp_base" ] || { _arp_drift=1; break; }
+            _arp_i=$((_arp_i + 1))
+        done
+        if [ $_arp_drift -eq 0 ]; then
+            rpass "AR ${rw} 10 次并发运行输出稳定"
+        else
+            rbad "AR ${rw} 并发输出漂移"
+        fi
     else
-        rbad "AR pipeline 并发输出漂移"
+        rbad "AR ${rw} 二进制缺失（无法验证并发确定性）"
     fi
-else
-    rbad "AR pipeline 二进制缺失（无法验证并发确定性）"
-fi
+done
 
 echo
 if [ $fail -eq 0 ]; then

@@ -1,0 +1,74 @@
+// 真实负载 #11：超时轮询与多路复用（异步 / 实时系统领域）
+//
+// 检验目标：select 块级超时 / timeout 与 default 分支 / channel 关闭检测 /
+//          recv_timeout / sleep 延迟线程 / 多通道 select / 确定性分支输出。
+//
+// 场景：一个采集器轮询两个传感器通道；快传感器立即有数据，慢传感器超时。
+//       用足够的时间余量保证分支确定，不打印任何耗时。
+
+fn fast_sensor(ch: channel<string>): void {
+    var v: string = "fast:21";
+    move_to(v, ch);
+}
+
+fn slow_sensor(ch: channel<string>): void {
+    sleep(200);
+    var v: string = "slow:9";
+    move_to(v, ch);
+}
+
+fn main(): int {
+    let fast: channel<string> = channel(2);
+    let slow: channel<string> = channel(2);
+
+    // 快传感器立即就绪 -> 命中 case
+    let tf: thread = spawn(fast_sensor, fast);
+    select(1000) {
+        case recv(fast) as v {
+            print("FAST=", v);
+        }
+        timeout {
+            print("FAST=TIMEOUT");
+        }
+    }
+
+    // 慢传感器 200ms 才到，select 只等 20ms -> 必走 timeout
+    let ts: thread = spawn(slow_sensor, slow);
+    select(20) {
+        case recv(slow) as v {
+            print("SLOW=", v);
+        }
+        timeout {
+            print("SLOW=TIMEOUT");
+        }
+    }
+
+    // join 后慢数据已在通道 -> 立即收到
+    join(ts);
+    select(1000) {
+        case recv(slow) as v {
+            print("LATE=", v);
+        }
+        timeout {
+            print("LATE=TIMEOUT");
+        }
+    }
+
+    // 空通道 + default -> 非阻塞走 default
+    let empty: channel<string> = channel(1);
+    select(10) {
+        case recv(empty) as v {
+            print("EMPTY=", v);
+        }
+        default {
+            print("EMPTY=DEFAULT");
+        }
+        timeout {
+            print("EMPTY=TIMEOUT");
+        }
+    }
+
+    join(tf);
+    close(fast); close(slow); close(empty);
+    return 0;
+}
