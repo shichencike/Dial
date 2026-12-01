@@ -13,10 +13,13 @@
 > **v1.23 后（2026-12-01，Unreleased）**：真实负载 `realworld/` 补 5 个多领域程序；
 > 其中 `grades.dial` 暴露 asm foreach struct 元素字段读取全错，已修（值槽解箱 memcpy +
 > 借用字段不释放）并固化 AQ 双后端门禁；随后按用户「性能已够看、只补真实负载」的
-> 要求扩到 12 个领域（加财务报表/矩阵乘法/容错配置/并发流水线/裸内存 FFI/定时器超时/
-> 嵌套异常+并发），固化为 AR 门禁（预期输出 + 双后端一致 + 并发稳定性），
-> 全量 1153 ✅ / 0 ❌。裁决见
-> [ADR-0006](rationale/adr/0006-asm-foreach-struct-unbox.md)。
+> 要求扩到 16 个领域（加财务报表/矩阵乘法/容错配置/并发流水线/裸内存 FFI/定时器超时/
+> 嵌套异常+并发/深层嵌套结构/文件异常/packed 导出/窄宽度 FFI），固化为 AR 门禁
+> （预期输出 + 双后端一致 + 并发稳定性 + FFI C 桥按需构建），全量 **1158 ✅ / 0 ❌**。
+> 裁决见 [ADR-0006](rationale/adr/0006-asm-foreach-struct-unbox.md)。
+> **待办缺陷**：第三批负载期间暴露 asm 后端「struct 首字段为数组 + 字段写回」双重释放
+> （LLVM 正确），已用 `nested.dial` 安全模式规避、门禁绿，但 bug 本身未修复；
+> 详见 [缺陷档案](rationale/defect-asm-struct-array-field-rc.md)。
 
 ---
 

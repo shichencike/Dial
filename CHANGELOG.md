@@ -47,6 +47,21 @@
   主线程嵌套 try-catch 分类）。共 12 领域。
 - `tests/run_tests.sh` 新增 AR 门禁：12 个负载逐一比对 `.expected` 且 asm/LLVM 双后端
   逐字节一致；并发负载（pipeline/concerr）额外做 10 次运行输出稳定性检查（捕获竞态/悬垂）。
+- **第三批（用户批准的剩余薄弱点）**：深层嵌套数据结构（`nested.dial`：struct 内嵌
+  数组/字符串字段 + 多函数聚合 + struct 数组）、文件异常路径（`filefault.dial`：正常
+  读写 + 读不存在文件/读目录两类 catch + with 释放 + 删除复核）、packed struct 布局
+  与 `@export` 裸符号回调（`ffi_pkt.dial`：Dial 内建布局读数 vs C 侧 sizeof/offsetof
+  逐项相等 + C 反向调用导出符号）、int32/float32 精确 32 位 FFI 往返（`ffi_narrow.dial`：
+  参数/返回/多参数 + 显式转换铁律）。共 16 领域。两个 FFI 负载各配自包含 C 桥
+  （`bridge_pkt.c` / `bridge_narrow.c`），AR 门禁缺 cc/ar 时自动跳过、构建产物运行后清理。
+
+### 已知缺陷（本轮暴露，待下一轮治根）
+- **asm 后端：struct 首字段为数组时，从字段取出→push→写回会双重释放**。最小复现：
+  `struct B { tags: string[] = [], nums: int[] = [] }; var b = B{...}; var t = b.tags;
+  t.push("A"); b.tags = t;` → asm SIGSEGV（`dial_array_release` 收到垃圾指针），LLVM
+  正确。二分结论：交换字段顺序或"构造前 push"均规避，故缺陷跟随**第一字段 offset 0
+  为数组**的情形，非类型本身；三个优化级别（O0/O2/O3）均复现。`nested.dial` 刻意采用
+  安全模式（首字段 string + 构造前 push），门禁绿，但 Bug 本身尚未修复。
 
 ---
 

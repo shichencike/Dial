@@ -6578,10 +6578,26 @@ fi
 # v1.23 后按用户要求补齐「真实应用负载」——多领域、固定输入、可复现。
 # 每个负载既要比对 .expected（锁定正确语义），又要 asm/LLVM 双后端逐字节一致
 # （锁定后端对等）；pipeline 是并发程序，只在收齐后做可交换聚合，输出确定。
-echo "== AR) 真实应用负载（12 领域：文本/数据/图/IO/解析/财务/数值/容错/并发/裸内存/超时/并发异常）=="
+echo "== AR) 真实应用负载（16 领域：文本/数据/图/IO/解析/财务/数值/容错/并发/裸内存/超时/并发异常/嵌套结构/文件异常/packed导出/窄宽度FFI）=="
 AR_DIR="${TMP}/ar"
 mkdir -p "$AR_DIR"
-for rw in wordfreq grades unionfind logstats brackets sales matmul config pipeline rawbuf timeout concerr; do
+# 两个 FFI 负载依赖 C 桥静态库（link 相对 realworld/ 解析）。缺 cc/ar 的环境跳过这两项，
+# 保证零 C 工具链机器上门禁仍可全绿（与 AF2 gcc-only 独立性口径一致）。
+RW_FFI_OK=0
+if command -v cc >/dev/null 2>&1 && command -v ar >/dev/null 2>&1; then
+    if ( cd realworld \
+         && cc -O2 -c bridge_pkt.c -o bridge_pkt.o && ar rcs librw_pkt.a bridge_pkt.o \
+         && cc -O2 -c bridge_narrow.c -o bridge_narrow.o && ar rcs librw_narrow.a bridge_narrow.o ) \
+         >"${TMP}/ar_ffibuild.log" 2>&1; then
+        RW_FFI_OK=1
+        rpass "AR FFI C 桥静态库构建（packed/pkt + narrow）"
+    else
+        rbad "AR FFI C 桥静态库构建失败"; tail -10 "${TMP}/ar_ffibuild.log"
+    fi
+else
+    sskip "AR FFI 负载（缺 cc/ar，跳过 ffi_pkt / ffi_narrow）"
+fi
+for rw in wordfreq grades unionfind logstats brackets sales matmul config pipeline rawbuf timeout concerr nested filefault ${RW_FFI_OK:+ffi_pkt ffi_narrow}; do
     if ${DIALC} build "realworld/${rw}.dial" --backend=asm -o "$AR_DIR/${rw}_a" >/dev/null 2>&1 \
        && ${DIALC} build "realworld/${rw}.dial" --backend=llvm -o "$AR_DIR/${rw}_l" >/dev/null 2>&1; then
         "$AR_DIR/${rw}_a" > "$AR_DIR/${rw}_a.out" 2>&1; _ara=$?
@@ -6618,6 +6634,8 @@ for rw in pipeline concerr; do
         rbad "AR ${rw} 二进制缺失（无法验证并发确定性）"
     fi
 done
+# 清理 FFI 桥构建产物，绝不污染仓库。
+rm -f realworld/bridge_pkt.o realworld/bridge_narrow.o realworld/librw_pkt.a realworld/librw_narrow.a
 
 echo
 if [ $fail -eq 0 ]; then

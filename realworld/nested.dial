@@ -1,0 +1,74 @@
+// 深层嵌套数据结构：struct 内嵌数组/字符串字段，多函数聚合。
+// 固定输入、可复现。注意：容器字段在 StructLit 构造前备好，字段读后用局部变量
+// 参与计算——这是当前 asm 后端安全的用法（见文末 KnownIssue）。
+
+struct Student {
+    name: string = "",
+    scores: int[] = [],
+    tags: string[] = [],
+}
+
+fn sum_of(scores: int[]): int {
+    var total: int = 0;
+    for (s in scores) { total += s; }
+    return total;
+}
+
+fn min_of(scores: int[]): int {
+    var m: int = 2147483647;
+    for (s in scores) {
+        if (s < m) { m = s; }
+    }
+    return m;
+}
+
+fn grade_of(avg: int): string {
+    if (avg >= 90) { return "A"; }
+    if (avg >= 80) { return "B"; }
+    if (avg >= 70) { return "C"; }
+    return "D";
+}
+
+fn make(name: string, a: int, b: int, c: int, t0: string, t1: string): Student {
+    var scores: int[] = [];
+    scores.push(a);
+    scores.push(b);
+    scores.push(c);
+    var tags: string[] = [];
+    tags.push(t0);
+    tags.push(t1);
+    return Student{ name: name, scores: scores, tags: tags };
+}
+
+fn report(s: Student): void {
+    var sc: int[] = s.scores;
+    var tg: string[] = s.tags;
+    var total: int = sum_of(sc);
+    var avg: int = total / sc.length();
+    print(s.name + ":" + str(avg) + ":" + grade_of(avg)
+          + ":" + str(min_of(sc)) + ":" + tg.get(0) + tg.get(1));
+}
+
+fn main(): int {
+    var alice: Student = make("alice", 88, 92, 76, "math", "cs");
+    var bob: Student = make("bob", 60, 75, 47, "bio", "art");
+    report(alice);
+    report(bob);
+
+    var roster: Student[] = [];
+    roster.push(alice);
+    roster.push(bob);
+    var grand: int = 0;
+    for (s in roster) {
+        var sc: int[] = s.scores;
+        grand += sum_of(sc);
+    }
+    print("ROSTER=" + str(roster.length()) + " GRAND=" + str(grand));
+    return 0;
+}
+
+// KnownIssue（下一轮待治根）：当前 asm 后端在「struct 首字段为数组 + 从字段取出
+// 后 push 再写回字段」时会双重释放（LLVM 正确）。最小复现：
+//   struct B { tags: string[] = [], nums: int[] = [] }
+//   var b = B{...}; var t = b.tags; t.push("A"); b.tags = t;  // asm SIGSEGV
+// 交换字段顺序或构造前 push 均可规避。本负载刻意采用安全模式。

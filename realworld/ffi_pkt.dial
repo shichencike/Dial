@@ -1,0 +1,50 @@
+// FFI 真实负载：网络协议头 packed struct 布局对账 + @export 裸符号回调。
+// 与 C 桥 bridge_pkt.c 逐字节对照：既验证 Dial 侧 packed 布局与 C 一致，
+// 又验证 C 能反向调用 Dial 用 @export 导出的裸符号（C ABI）。
+
+link "librw_pkt.a";
+
+extern fn rw_pkt_size(): int;
+extern fn rw_pkt_align(): int;
+extern fn rw_pkt_off_flags(): int;
+extern fn rw_pkt_off_len(): int;
+extern fn rw_reg_size(): int;
+extern fn rw_reg_align(): int;
+extern fn rw_callback_add(a: int, b: int): int;
+extern fn rw_callback_scale(v: int, k: int): int;
+
+packed extern struct PktHdr {
+    seq: int,
+    flags: byte,
+    len: byte
+}
+
+extern struct RegHdr {
+    seq: int,
+    flags: byte,
+    len: byte
+}
+
+@export fn rw_dial_add(a: int, b: int): int {
+    return a + b;
+}
+
+@export fn rw_dial_scale(v: int, k: int): int {
+    return v * k;
+}
+
+fn main(): int {
+    // 布局：Dial 侧内建与 C 侧读数必须逐项相等。
+    print("PKT_SIZE_EQ=", sizeof<PktHdr>() == rw_pkt_size());
+    print("PKT_ALIGN_EQ=", alignof<PktHdr>() == rw_pkt_align());
+    print("PKT_OFF_FLAGS_EQ=", offsetof<PktHdr>(flags) == rw_pkt_off_flags());
+    print("PKT_OFF_LEN_EQ=", offsetof<PktHdr>(len) == rw_pkt_off_len());
+    print("REG_SIZE_EQ=", sizeof<RegHdr>() == rw_reg_size());
+    print("REG_ALIGN_EQ=", alignof<RegHdr>() == rw_reg_align());
+    print("PACKED_DIFF=", sizeof<PktHdr>() != sizeof<RegHdr>());
+
+    // C 回调 Dial 导出符号，结果与直接调用一致。
+    print("CB_ADD=", rw_callback_add(123, 456));
+    print("CB_SCALE=", rw_callback_scale(37, 11));
+    return 0;
+}

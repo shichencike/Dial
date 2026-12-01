@@ -1,0 +1,31 @@
+// FFI 真实负载：int32 / float32 精确 32 位宽度往返。
+// 零隐式转换铁律：与 C 交互一律显式 int_to_int32 / float_to_float32 / 转换回宽类型。
+// 若某后端误把 int32 当 i64 传参，C 侧按 4 字节读必得错位垃圾，双后端比对会立刻分叉。
+
+link "librw_narrow.a";
+
+extern fn rw_echo_i32(v: int32): int;
+extern fn rw_echo_f32(v: float32): float;
+extern fn rw_ret_i32(v: int32): int32;
+extern fn rw_ret_f32(v: float32): float32;
+extern fn rw_sum_i32(a: int32, b: int32, c: int32, d: int32): int;
+extern fn rw_sum_f32(a: float32, b: float32): float;
+
+fn main(): int {
+    // 语言层：字面量、算术、比较、显式转换。
+    var a: int32 = int_to_int32(100000);
+    var b: int32 = int_to_int32(23456);
+    print("I32_ADD=", int32_to_int(a + b));
+    print("I32_BOUND=", int32_to_int(int_to_int32(2147483647)));
+    var f: float32 = float_to_float32(2.5);
+    print("F32_MUL=", float32_to_float(f * float_to_float32(0.5)));
+
+    // FFI 参数/返回宽度：C 侧按真实 int32_t / float 读。
+    print("ECHO_I32=", rw_echo_i32(int_to_int32(123456789)));
+    print("ECHO_F32=", rw_echo_f32(float_to_float32(3.25)));
+    print("RET_I32=", int32_to_int(rw_ret_i32(int_to_int32(2147483646))));
+    print("RET_F32=", float32_to_float(rw_ret_f32(float_to_float32(0.5))));
+    print("SUM_I32=", rw_sum_i32(int_to_int32(1), int_to_int32(2), int_to_int32(3), int_to_int32(4)));
+    print("SUM_F32=", rw_sum_f32(float_to_float32(0.25), float_to_float32(1.25)));
+    return 0;
+}

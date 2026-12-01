@@ -1,0 +1,57 @@
+// 健壮文件流水线：正常路径 + 多类异常路径（读不存在文件 / 读目录 / 写后回读 / 删除后复核）。
+// 所有异常都在 try/catch 内捕获，输出确定性，双后端逐字一致。
+
+fn write_then_read(path: string): string {
+    with open(path, "w") as f {
+        write(f, "alpha\nbeta\ngamma\n");
+    }
+    with open(path, "r") as g {
+        return read_all(g);
+    }
+}
+
+fn safe_read(path: string): string {
+    try {
+        with open(path, "r") as f {
+            return read_all(f);
+        }
+    } catch e {
+        return "ERR:" + e.msg();
+    }
+    return "UNREACHABLE";
+}
+
+fn classify(content: string): string {
+    var lines: string[] = content.split("\n");
+    var nonempty: int = 0;
+    for (ln in lines) {
+        if (ln.length() > 0) { nonempty += 1; }
+    }
+    return "LINES=" + str(nonempty);
+}
+
+fn main(): int {
+    var path: string = "/tmp/dialc_filefault_sample.txt";
+
+    var content: string = write_then_read(path);
+    print("SIZE=" + str(file_size(path)));
+    print(classify(content));
+
+    file_remove(path);
+    print("AFTER_REMOVE_EXISTS=", file_exists(path));
+
+    // 失败路径 1：读已删除的文件必须抛错并被 catch 接住。
+    var r1: string = safe_read(path);
+    print("MISSING_PREFIX=", r1.starts_with("ERR:"));
+
+    // 失败路径 2：读一个目录（/tmp）也必须抛错并被 catch 接住。
+    var r2: string = safe_read("/tmp");
+    print("DIR_PREFIX=", r2.starts_with("ERR:"));
+
+    // 成功路径复核：重建后能再次读到。
+    write_then_read(path);
+    print("REBUILT_EXISTS=", file_exists(path));
+    file_remove(path);
+    print("DONE");
+    return 0;
+}
