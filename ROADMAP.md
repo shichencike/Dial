@@ -20,9 +20,8 @@
 > 把 caller-saved 基址寄存器在每字段 call 前重新加载），新增 AS 门禁，
 > 全量 **1159 ✅ / 0 ❌**。裁决见 [ADR-0006](rationale/adr/0006-asm-foreach-struct-unbox.md)
 > 与 [缺陷档案](rationale/defect-asm-struct-array-field-rc.md)。
-> **待办缺陷**：第三批负载期间暴露 asm 后端「struct 首字段为数组 + 字段写回」双重释放
-> （LLVM 正确），已用 `nested.dial` 安全模式规避、门禁绿，但 bug 本身未修复；
-> 详见 [缺陷档案](rationale/defect-asm-struct-array-field-rc.md)。
+> **状态快照（2026-12-02）**：本项目已归档，作为教学与参考实现保留。上述 ARC 缺陷
+> 已治根并固化 AS 门禁；全部已知 correctness 缺陷清零，无遗留待办 bug。
 
 ---
 

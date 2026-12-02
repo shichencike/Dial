@@ -1,7 +1,20 @@
 # dialc — Dial 语言编译器 v1.23
 
+> ## 项目状态：已归档（2026-12-02）
+>
+> 本项目已进入**归档状态**，作为一份完整的编译器工程**教学与参考实现**保留。
+>
+> - **不再承诺**：新特性、功能请求、非关键缺陷修复、生态维护。
+> - **仍然保留**：全部源码、文档、ADR、缺陷复盘、测试门禁与已发布产物，原样可用、可自由 fork。
+> - **最终版本**：v1.23，功能完整、门禁全绿（**1159 ✅ / 0 ❌**）。想知道"从哪读起"，走 [`TEACHING.md`](TEACHING.md)。
+> - **许可不变**：`GPL-3.0 OR MIT OR Apache-2.0`，三重许可任选其一（见下）。
+>
+> 归档是**对外维护承诺的结束**，不是对代码价值的否定——它仍是一份可复现、可审计、有完整决策留痕的编译器工程样本。
+
 [![CI](https://github.com/shichencike/Dial/actions/workflows/ci.yml/badge.svg)](https://github.com/shichencike/Dial/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/shichencike/Dial?label=%E5%8F%91%E5%B8%83)](https://github.com/shichencike/Dial/releases)
+
+> 上方 CI / Release 徽章为**归档前的历史记录**，仅供存档查看；仓库已归档，不再保证 CI 持续运行。
 
 > **GitHub Repository：** https://github.com/shichencike/Dial
 
